@@ -52,3 +52,8 @@ export function originLabel(origin: 'site' | 'backfill' | 'apache' | 'public'): 
   if (origin === 'backfill') return "Backfilled from this site's release history (read-only)";
   return null;
 }
+
+export function startLabel(precision: 'deployment' | 'flag_activation' | 'release_date' | null): string {
+  if (precision === 'deployment') return 'production deployment';
+  return precision === 'flag_activation' ? 'feature flag switched on' : 'release date';
+}

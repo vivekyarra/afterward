@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { invoke } from './api';
 import type { LedgerRow, LedgerView } from './types';
-import { day, deltaLabel, originLabel, pct, scopeLabel } from './format';
+import { day, deltaLabel, originLabel, pct, scopeLabel, startLabel } from './format';
 
 interface Props {
   projectKey: string;
@@ -55,7 +55,7 @@ function RowDetail({ row }: { row: LedgerRow }) {
             <div>
               <dt>Go-live</dt>
               <dd>
-                {day(v.goLiveAt)} ({v.goLivePrecision === 'deployment' ? 'deployment' : 'release date'})
+                {day(v.goLiveAt)} ({startLabel(v.goLivePrecision)})
               </dd>
             </div>
             <div>

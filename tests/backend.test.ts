@@ -7,6 +7,7 @@ import { MemoryStore } from '../src/backend/storage/memory-store';
 import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/backend/bets';
 import { PostHogClient } from '../src/backend/posthog';
 import { publicReleaseKey } from '../src/backend/actions';
+import { updateSequence } from '../src/backend/connectors/outcome-reports';
 import { REGISTERED_QUERY_KEYS, currentQueryKey } from '../src/backend/settings';
 import { refreshGraphHealth } from '../src/backend/graph/health';
 import { epicAriOf, readFootprint } from '../src/backend/graph/service';
@@ -719,5 +720,69 @@ describe('graph query keys', () => {
     expect(currentQueryKey('2c30ebf1-090f-4905-8c2e-ed0505842c06', REGISTERED_QUERY_KEYS.q1)).toBe(REGISTERED_QUERY_KEYS.q1);
     expect(currentQueryKey('my-own-key', REGISTERED_QUERY_KEYS.q1)).toBe('my-own-key');
     expect(currentQueryKey('', REGISTERED_QUERY_KEYS.q1)).toBe(REGISTERED_QUERY_KEYS.q1);
+  });
+});
+
+describe('flag bet from draft to verdict', () => {
+  const ON = '2026-12-16T07:51:34.984Z';
+  const description =
+    'PostHog event: install_cta_clicked PostHog flag: install-cta-top Planning baseline: 30% Target: +80% Planned visitors: 100 Window: 6 days';
+
+  function posthogApi(arms: [string, number, number][], activity: unknown[]) {
+    return new PostHogClient({ host: 'https://us.posthog.com', projectId: '1', apiKey: 'test' }, (async (url: string, init?: { body?: string }) => {
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (url.includes('/activity/')) return json({ results: activity });
+      if (url.includes('/feature_flags/')) return json({ results: [{ id: 7, key: 'install-cta-top', active: true, created_at: '2026-12-15T19:43:16Z' }], next: null });
+      const query = String(JSON.parse(init?.body ?? '{}').query?.query ?? '');
+      return query.includes('AS arm') ? json({ columns: ['arm', 'users', 'conversions'], results: arms }) : json({ columns: ['day', 'value'], results: [] });
+    }) as unknown as typeof fetch);
+  }
+
+  async function run(arms: [string, number, number][]) {
+    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Website'], changeDay: '2026-12-16', fixVersion: { name: 'Website 1.0', releaseDate: '2026-12-16' } });
+    const getIssue = jira.getIssue.bind(jira);
+    jira.getIssue = async (key) => {
+      const issue = await getIssue(key);
+      return issue && key === EPIC ? { ...issue, fields: { ...issue.fields, description } } : issue;
+    };
+    const ctx = makeCtx(jira, { now: '2026-12-16T07:47:00.000Z' });
+    ctx.posthog = posthogApi(arms, [
+      { created_at: ON, activity: 'updated', detail: { changes: [{ field: 'active', before: false, after: true }] } },
+      { created_at: '2026-12-15T19:43:16Z', activity: 'created', detail: {} },
+    ]);
+    const { bet } = await draftBet(ctx, EPIC);
+    await acceptBet(ctx, bet.id);
+    ctx.setNow('2026-12-21T23:00:00.000Z');
+    expect((await measureBet(ctx, bet.id)).state).toBe('measuring');
+    ctx.setNow('2026-12-22T00:30:00.000Z');
+    const outcome = await measureBet(ctx, bet.id);
+    if (outcome.state !== 'closed') throw new Error(`expected closed, got ${outcome.state}`);
+    return outcome;
+  }
+
+  it('starts at the moment the flag was switched on and keeps full confidence without the graph', async () => {
+    const { bet, verdict, notes } = await run([['exposed', 52, 31], ['control', 50, 12]]);
+    expect(bet.goLiveAt).toBe(ON);
+    expect(bet.goLivePrecision).toBe('flag_activation');
+    expect(bet.windowTo).toBe('2026-12-21');
+    expect(verdict.verdict).toBe('Hit');
+    expect(verdict.grade).toBe('A');
+    expect(notes.join(' ')).toMatch(/Jira REST|REST/);
+  });
+
+  it('does not turn a small difference into a Hit', async () => {
+    const { verdict } = await run([['exposed', 52, 17], ['control', 50, 15]]);
+    expect(verdict.verdict).not.toBe('Hit');
+  });
+
+  it("says Can't tell when too few people visited", async () => {
+    const { verdict } = await run([['exposed', 12, 8], ['control', 11, 2]]);
+    expect(verdict.verdict).toBe("Can't tell");
+  });
+});
+
+describe('connector sequence numbers', () => {
+  it('fit in the 32-bit field Teamwork Graph uses', () => {
+    expect(updateSequence(Date.parse('2026-12-22T00:30:00Z'))).toBeLessThan(2 ** 31);
   });
 });

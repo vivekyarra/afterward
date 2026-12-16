@@ -296,7 +296,7 @@ export interface VerdictActionResult {
     method: string;
     grade: string;
     gradeReason: string;
-    goLivePrecision: 'deployment' | 'release_date';
+    goLivePrecision: 'deployment' | 'flag_activation' | 'release_date';
     goLiveAt: string;
     windowFrom: string;
     windowTo: string;

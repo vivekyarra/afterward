@@ -12,7 +12,7 @@ export type MetricKind = 'count' | 'continuous';
 export type HistoryVerdict = 'Within guardrail' | 'Raised bug reports' | "Can't tell";
 export type Verdict = 'Hit' | 'Partial' | 'Miss' | 'Harm' | "Can't tell" | 'Within guardrail' | 'Raised bug reports';
 export type Grade = 'A' | 'B' | 'C' | 'D';
-export type GoLivePrecision = 'deployment' | 'release_date';
+export type GoLivePrecision = 'deployment' | 'flag_activation' | 'release_date';
 
 export interface SeriesPoint {
   /** UTC calendar day, YYYY-MM-DD */

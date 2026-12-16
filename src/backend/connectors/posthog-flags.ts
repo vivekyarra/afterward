@@ -1,5 +1,6 @@
 import { issueKeysFromFlag, type PostHogClient, type PostHogFlag, type PostHogFlagActivity } from '../posthog';
 import type { ConnectorObject, Ctx } from '../ports';
+import { updateSequence } from './outcome-reports';
 import { loadFlagLinks, saveFlagLinks, type FlagLink } from '../settings';
 
 export const FEATURE_FLAG_OBJECT_TYPE = 'atlassian:feature-flag';
@@ -74,10 +75,7 @@ export function buildFlagObject(input: {
     associations: {
       updateSequenceNumber: input.updateSequenceNumber,
       lastUpdatedAt: now,
-      set: [
-        ...(linkedKeys.length ? [{ associationType: 'jira_work_item', values: linkedKeys }] : []),
-        ...(flag.tags.length ? [{ associationType: 'tag', values: flag.tags }] : []),
-      ],
+      set: linkedKeys.length ? [{ associationType: 'issueIdOrKeys', values: linkedKeys }] : [],
     },
     'atlassian:feature-flag': {
       key: flag.key,
@@ -127,7 +125,7 @@ export async function syncPostHogFlags(ctx: Pick<Ctx, 'graph' | 'settings' | 'po
   const now = new Date().toISOString();
   const objects: ConnectorObject[] = [];
   const links = linkFlagsToIssues(flags, projectId);
-  let seq = Date.now();
+  const seq = updateSequence();
   for (const flag of flags) {
     let activity: PostHogFlagActivity[] = [];
     try {
@@ -135,7 +133,7 @@ export async function syncPostHogFlags(ctx: Pick<Ctx, 'graph' | 'settings' | 'po
     } catch {
       activity = [];
     }
-    objects.push(buildFlagObject({ flag, host: ctx.settings.posthogHost, projectId, activity, now, updateSequenceNumber: seq++ }));
+    objects.push(buildFlagObject({ flag, host: ctx.settings.posthogHost, projectId, activity, now, updateSequenceNumber: seq }));
   }
   // Batch in chunks of 100 to stay within payload limits.
   for (let i = 0; i < objects.length; i += 100) {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invoke } from './api';
 import type { IssueContextView, MeasurabilityResult, NextStepView } from './types';
-import { absPct, day, deltaLabel, originLabel, pct, ratio, scopeLabel, verdictTone } from './format';
+import { absPct, day, deltaLabel, originLabel, pct, ratio, scopeLabel, verdictTone, startLabel } from './format';
 
 interface Props {
   issueKey: string;
@@ -132,7 +132,7 @@ function VerdictCard({
         <div>
           <dt>Go-live</dt>
           <dd>
-            {day(v.goLiveAt)} ({v.goLivePrecision === 'deployment' ? 'production deployment' : 'release date'})
+            {day(v.goLiveAt)} ({startLabel(v.goLivePrecision)})
           </dd>
         </div>
         <div>
@@ -538,7 +538,7 @@ export function IssuePanel({ issueKey, siteUrl }: Props) {
               <div>
                 <dt>Go-live</dt>
                 <dd>
-                  {day(bet.goLiveAt)} ({bet.goLivePrecision === 'deployment' ? 'production deployment' : 'release date'})
+                  {day(bet.goLiveAt)} ({startLabel(bet.goLivePrecision)})
                 </dd>
               </div>
             )}

@@ -46,7 +46,7 @@ export interface ChangeFootprint {
   versions: VersionRef[];
   components: string[];
   goLiveAt: string | null;
-  goLivePrecision: 'deployment' | 'release_date' | null;
+  goLivePrecision: 'deployment' | 'flag_activation' | 'release_date' | null;
   goLiveSource: string | null;
   goLiveNote: string;
 }
@@ -277,7 +277,7 @@ export async function readFootprint(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'
   const versions = versionsFrom(nodes.versions);
   const mergedVersions = versions.length ? versions : (restInfo?.versions ?? []);
   let goLiveAt: string | null = null;
-  let goLivePrecision: 'deployment' | 'release_date' | null = null;
+  let goLivePrecision: 'deployment' | 'flag_activation' | 'release_date' | null = null;
   let goLiveSource: string | null = null;
   let goLiveNote = '';
   let degradedReason: string | null = null;

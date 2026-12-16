@@ -40,7 +40,7 @@ export function outcomeReportBody(input: Omit<OutcomeReportInput, 'readerAccount
     lines.push(`Effect: ${pct(r.effect, 1)} (90% interval ${r.lo !== null ? pct(r.lo, 1) : 'n/a'} to ${r.hi !== null ? pct(r.hi, 1) : 'n/a'}). Observed ${r.observedTotal} vs counterfactual ${r.counterfactualTotal}.`);
   }
   lines.push(`Method: ${r.method}. Baseline ${r.counterfactual.baselineDays} days, window ${r.counterfactual.windowDays} days (${r.windowFrom} to ${r.windowTo}).`);
-  lines.push(`Go-live precision: ${r.goLivePrecision === 'deployment' ? 'exact production deployment' : 'release date'}.`);
+  lines.push(`Go-live precision: ${r.goLivePrecision === 'deployment' ? 'exact production deployment' : r.goLivePrecision === 'flag_activation' ? 'exact time the feature flag was switched on' : 'release date'}.`);
   lines.push(`Confidence ${r.grade}: ${r.gradeReason}`);
   lines.push('');
   lines.push('Confounders');
@@ -79,14 +79,8 @@ export function buildOutcomeReportDocument(input: OutcomeReportInput): Connector
   const body = outcomeReportBody(input);
   const title = `Outcome: ${bet.epicSummary}: ${verdict.verdict} (${verdict.grade})`;
   const url = input.epicUrl ?? `https://www.atlassian.com/software/jira`;
-  const associations: { associationType: string; values: string[] }[] = [];
-  associations.push({ associationType: 'jira_work_item', values: [bet.epicKey] });
-  const versionNames = (input.footprint?.versions ?? []).map((v) => v.name).filter(Boolean);
-  if (versionNames.length) associations.push({ associationType: 'jira_version', values: versionNames });
-  const goalNames = (input.whoCares?.goals ?? []).map((g) => g.name).filter(Boolean);
-  if (goalNames.length) associations.push({ associationType: 'atlassian_goal', values: goalNames });
-  const components = input.whoCares?.components ?? input.footprint?.components ?? [];
-  if (components.length) associations.push({ associationType: 'compass_component', values: components });
+  // Teamwork Graph only supports linking a document to Jira work items.
+  const associations = [{ associationType: 'issueIdOrKeys', values: [bet.epicKey] }];
   return {
     schemaVersion: '1.0',
     id: outcomeReportExternalId(bet.id),
@@ -118,6 +112,11 @@ export function buildOutcomeReportDocument(input: OutcomeReportInput): Connector
   };
 }
 
+/** Teamwork Graph stores this as a 32-bit integer, so it counts seconds, not milliseconds. */
+export function updateSequence(now = Date.now()): number {
+  return Math.floor(now / 1000);
+}
+
 export interface OutcomeReportWriteResult {
   written: boolean;
   reason: string | null;
@@ -147,7 +146,7 @@ export async function writeOutcomeReport(
     ...input,
     readerAccountIds: [...readers],
     now: new Date().toISOString(),
-    updateSequenceNumber: Date.now(),
+    updateSequenceNumber: updateSequence(),
   });
   if (!doc) {
     return { written: false, reason: 'No Jira users could be resolved as readers, so the report was not written (permissions must never be wider than the Jira project).', externalId };
