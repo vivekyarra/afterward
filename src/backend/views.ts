@@ -608,7 +608,7 @@ export async function buildLedger(
   const betHeadline =
     measured > 0
       ? `${measured} bet${measured === 1 ? '' : 's'}: ${betCategories.join(', ')}`
-      : `No site bets in the last ${months} months`;
+      : `No finished bets in the last ${months} months`;
   const headline = history.headline ? `${betHeadline} · ${history.headline}` : betHeadline;
   const projectName = projectKey && scope === 'project' ? projectKey : null;
   return {

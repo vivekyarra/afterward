@@ -17,7 +17,7 @@ interface ForgeCtx {
 type Surface = 'issue' | 'ledger' | 'admin' | 'unknown';
 
 function surfaceOf(ctx: ForgeCtx): Surface {
-  const key = (ctx.moduleKey ?? '').toLowerCase();
+  const key = (ctx.moduleKey ?? '').toLowerCase().replace(/-/g, '');
   if (key.includes('issuecontext')) return 'issue';
   if (key.includes('projectpage')) return 'ledger';
   if (key.includes('adminpage')) return 'admin';

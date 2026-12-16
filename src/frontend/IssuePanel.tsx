@@ -63,7 +63,7 @@ function MeasurabilityCard({ result }: { result: MeasurabilityResult }) {
         <div>
           <dt>Baseline</dt>
           <dd>
-            {result.baselineDays} days, {day(result.baselineFrom)} – {day(result.baselineTo)}
+            {result.baselineDays > 0 ? <>{result.baselineDays} days, {day(result.baselineFrom)} – {day(result.baselineTo)}</> : 'Planned visitors (no history needed)'}
           </dd>
         </div>
         <div>
@@ -525,7 +525,7 @@ export function IssuePanel({ issueKey, siteUrl }: Props) {
             <div>
               <dt>Created</dt>
               <dd>
-                {day(bet.createdAt)} by {bet.autoAccepted ? 'auto-accept (built-in metric)' : bet.createdBy === 'afterward:public-dataset-import' ? 'Afterward Public Jira Dataset import' : bet.createdBy === 'afterward:apache-import' ? 'Afterward public-data import' : bet.createdBy === 'afterward:backfill' ? 'Afterward backfill' : bet.createdBy}
+                {day(bet.createdAt)} by {bet.autoAccepted ? 'auto-accept (built-in metric)' : bet.createdBy === 'afterward:public-dataset-import' ? 'Afterward Public Jira Dataset import' : bet.createdBy === 'afterward:apache-import' ? 'Afterward public-data import' : bet.createdBy === 'afterward:backfill' ? 'Afterward backfill' : 'a Jira user'}
               </dd>
             </div>
             {bet.flagKey && (
@@ -555,8 +555,7 @@ export function IssuePanel({ issueKey, siteUrl }: Props) {
           {bet.measurability && (
             <details className="aw-details">
               <summary>
-                Measurability: minimum detectable effect {bet.measurability.mde === null ? 'unknown' : absPct(bet.measurability.mde)} from{' '}
-                {bet.measurability.baselineDays} baseline days
+                Measurability: minimum detectable effect {bet.measurability.mde === null ? 'unknown' : absPct(bet.measurability.mde)} {bet.measurability.baselineDays > 0 ? `from ${bet.measurability.baselineDays} baseline days` : 'from planned visitors'}
               </summary>
               <p>{bet.measurability.explanation}</p>
               {bet.measurability.suggestedAlternative && (

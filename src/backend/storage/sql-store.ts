@@ -137,7 +137,7 @@ const MIGRATIONS: [string, string][] = [
       status VARCHAR(16) NOT NULL,
       total INT NOT NULL DEFAULT 0,
       done INT NOT NULL DEFAULT 0,
-      cursor VARCHAR(255) NULL,
+      \`cursor\` VARCHAR(255) NULL,
       error TEXT NULL,
       detail_json TEXT NOT NULL,
       created_at VARCHAR(32) NOT NULL,
@@ -352,9 +352,13 @@ export class SqlStore implements Store {
   }
 
   async upsertSeries(metricId: string, points: { day: string; value: number }[]): Promise<void> {
-    const stmt = sql.prepare('INSERT INTO `series` (metric_id, day, value) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)');
-    for (const p of points) {
-      await stmt.bindParams(metricId, p.day, p.value).execute();
+    // One statement per 200 days: a request per day is too slow for history imports.
+    for (let i = 0; i < points.length; i += 200) {
+      const chunk = points.slice(i, i + 200);
+      await sql
+        .prepare(`INSERT INTO \`series\` (metric_id, day, value) VALUES ${chunk.map(() => '(?, ?, ?)').join(', ')} ON DUPLICATE KEY UPDATE value = VALUES(value)`)
+        .bindParams(...chunk.flatMap((p) => [metricId, p.day, p.value]))
+        .execute();
     }
   }
 
@@ -484,8 +488,8 @@ export class SqlStore implements Store {
   async saveJob(job: JobRecord): Promise<void> {
     await sql
       .prepare(
-        `INSERT INTO jobs (id, kind, status, total, done, cursor, error, detail_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)
-         ON DUPLICATE KEY UPDATE status=VALUES(status), total=VALUES(total), done=VALUES(done), cursor=VALUES(cursor), error=VALUES(error), detail_json=VALUES(detail_json), updated_at=VALUES(updated_at)`,
+        `INSERT INTO jobs (id, kind, status, total, done, \`cursor\`, error, detail_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)
+         ON DUPLICATE KEY UPDATE status=VALUES(status), total=VALUES(total), done=VALUES(done), \`cursor\`=VALUES(\`cursor\`), error=VALUES(error), detail_json=VALUES(detail_json), updated_at=VALUES(updated_at)`,
       )
       .bindParams(job.id, job.kind, job.status, job.total, job.done, job.cursor, job.error, JSON.stringify(job.detail), job.createdAt, job.updatedAt)
       .execute();
@@ -526,7 +530,9 @@ export class SqlStore implements Store {
   }
 
   async listAudit(limit = 100): Promise<AuditRecord[]> {
-    const r = await rows('SELECT * FROM audit ORDER BY id DESC LIMIT ?', [limit]);
+    // Forge SQL rejects a bound LIMIT, so it is inlined as a checked integer.
+    const n = Math.min(500, Math.max(1, Math.trunc(limit) || 100));
+    const r = await rows(`SELECT * FROM audit ORDER BY id DESC LIMIT ${n}`);
     return r.map((row) => ({
       id: Number(row.id),
       actor: String(row.actor),
