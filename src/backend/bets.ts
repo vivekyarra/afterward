@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   addDays,
   baselineLength,
+  checkCohortMeasurability,
   checkMeasurability,
   type Direction,
   type GuardrailInput,
@@ -16,6 +17,14 @@ import type { BetRecord, BetStatus, VerdictRecord } from './storage/types';
 
 export const DRAFT_BASELINE_DAYS = 56;
 
+export interface FlagPlan {
+  flagKey: string;
+  /** Planned unique visitors across both arms. */
+  expectedUsers: number | null;
+  /** Assumed conversion rate without the change, 0-1. */
+  baselineRate: number | null;
+}
+
 export interface DraftPlan {
   metricId: string;
   metricName: string;
@@ -24,6 +33,8 @@ export interface DraftPlan {
   scopeType: string;
   scopeValues: string[];
   event?: string;
+  /** PostHog flag named on the epic, with its planning numbers. Enables flag cohort mode. */
+  flag?: FlagPlan;
   delta: number;
   direction: Direction;
   windowDays: number;
@@ -103,6 +114,36 @@ function postHogEventIn(text: string): string | null {
   return null;
 }
 
+const numberIn = (text: string, re: RegExp): number | null => {
+  const m = text.match(re);
+  return m?.[1] ? Number(m[1].replace(/,/g, '')) : null;
+};
+
+/**
+ * Optional bet terms written on the epic for a PostHog bet:
+ *   "PostHog flag: <key>", "Target: +56%", "Window: 6 days",
+ *   "Planned visitors: 120", "Planning baseline: 50%".
+ */
+export function posthogTermsIn(text: string): { flag: FlagPlan | null; delta: number | null; windowDays: number | null; direction: Direction | null } {
+  const flagKey = text.match(/posthog\s+(?:feature\s+)?flag\s*[:=]?\s+([A-Za-z0-9][A-Za-z0-9_-]*)/i)?.[1] ?? null;
+  const target = text.match(/\btarget\s*[:=]\s*([+\-\u2212]?)\s*(\d+(?:\.\d+)?)\s*%/i);
+  const windowDays = numberIn(text, /\bwindow\s*[:=]\s*(\d{1,3})\s*days?/i);
+  const rate = numberIn(text, /\bplanning baseline\s*[:=]\s*(\d+(?:\.\d+)?)\s*%/i);
+  return {
+    flag: flagKey
+      ? { flagKey, expectedUsers: numberIn(text, /\bplanned visitors\s*[:=]\s*([\d,]+)/i), baselineRate: rate === null ? null : rate / 100 }
+      : null,
+    delta: target && Number(target[2]) > 0 ? Number(target[2]) / 100 : null,
+    windowDays: windowDays && windowDays <= 180 ? windowDays : null,
+    direction: target?.[1] === '+' ? 'increase' : target?.[1] ? 'decrease' : null,
+  };
+}
+
+/** What a PostHog bet stores about its source: the event plus any flag plan. */
+function posthogSourceQuery(plan: DraftPlan): Record<string, unknown> {
+  return plan.source === 'posthog' ? { event: plan.event, ...(plan.flag ?? {}) } : {};
+}
+
 /** Which guardrail metric watches a bet metric. A bug-inflow bet is guarded by reopen rate, etc. */
 const GUARDRAIL_METRIC_FOR: Record<string, BuiltinMetricId> = {
   jsm_request_inflow: 'jsm_time_to_resolution',
@@ -146,7 +187,10 @@ export function planDraft(input: { summary: string; description: string; labels:
 
   const posthogEvent = postHogEventIn(text) ?? labels.map((l) => postHogEventIn(l)).find(Boolean) ?? null;
   if (posthogEvent) {
-    const direction: Direction = /\b(increase|grow|raise|more|lift)\b/.test(lower) ? 'increase' : 'decrease';
+    const terms = posthogTermsIn(text);
+    const direction: Direction = terms.direction ?? (/\b(increase|grow|raise|more|lift)\b/.test(lower) ? 'increase' : 'decrease');
+    const delta = terms.delta ?? 0.1;
+    const windowDays = terms.windowDays ?? 14;
     return {
       metricId: `posthog:${posthogEvent}`,
       metricName: `PostHog event "${posthogEvent}"`,
@@ -155,11 +199,12 @@ export function planDraft(input: { summary: string; description: string; labels:
       scopeType: 'posthog_event',
       scopeValues: ['posthog'],
       event: posthogEvent,
-      delta: 0.1,
+      ...(terms.flag ? { flag: terms.flag } : {}),
+      delta,
       direction,
-      windowDays: 14,
+      windowDays,
       guardrailIds: [],
-      rationale: `Uses the PostHog event "${posthogEvent}" named on the epic. Direction ${direction} by 10% within 14 days.`,
+      rationale: `Uses the PostHog event "${posthogEvent}" named on the epic${terms.flag ? `, comparing visitors with and without the flag "${terms.flag.flagKey}"` : ''}. Direction ${direction} by ${Math.round(delta * 100)}% within ${windowDays} days.`,
     };
   }
 
@@ -267,6 +312,18 @@ async function runMeasurability(
   const today = ctx.now().toISOString().slice(0, 10);
   const toDay = addDays(today, -1);
   const fromDay = addDays(toDay, -(DRAFT_BASELINE_DAYS - 1));
+
+  // A flag bet compares two groups of visitors, so it is judged on planned traffic, not history.
+  const { expectedUsers, baselineRate } = betLike.sourceQuery;
+  if (betLike.source === 'posthog' && typeof betLike.sourceQuery.flagKey === 'string' && typeof expectedUsers === 'number' && expectedUsers >= 2 && typeof baselineRate === 'number' && baselineRate > 0 && baselineRate < 1) {
+    const result = checkCohortMeasurability({ expectedUsers, baselineRate, delta, windowDays });
+    return {
+      report: { ...result, metricId: betLike.metricId, metricName: betLike.metricName, baselineFrom: fromDay, baselineTo: toDay, delta },
+      degraded: false,
+      degradedReason: null,
+    };
+  }
+
   let primary: SeriesPoint[];
   try {
     primary = await baselineSeries(ctx, betLike, fromDay, toDay);
@@ -357,7 +414,7 @@ export async function draftBet(ctx: Ctx, epicKey: string): Promise<DraftResult> 
     components,
   });
   const now = ctx.now().toISOString();
-  const sourceQuery = plan.source === 'posthog' ? { event: plan.event } : {};
+  const sourceQuery = posthogSourceQuery(plan);
   const betBase = {
     metricId: plan.metricId,
     metricName: plan.metricName,
@@ -405,7 +462,7 @@ export async function draftBet(ctx: Ctx, epicKey: string): Promise<DraftResult> 
     baselineFrom: null,
     windowFrom: null,
     windowTo: null,
-    flagKey: null,
+    flagKey: plan.flag?.flagKey ?? null,
     cohortMetricKind: null,
     progress: null,
   };
@@ -421,6 +478,7 @@ export async function draftBet(ctx: Ctx, epicKey: string): Promise<DraftResult> 
       scopeValues: bet.scopeValues,
       source: bet.source,
       sourceQuery: bet.sourceQuery,
+      flagKey: bet.flagKey,
       delta: bet.delta,
       direction: bet.direction,
       windowDays: bet.windowDays,
@@ -507,6 +565,7 @@ export async function reviseBet(ctx: Ctx, betId: string, changes: ReviseInput): 
     scopeValues,
     source,
     sourceQuery,
+    flagKey: source === 'posthog' ? bet.flagKey : null,
     guardrails,
     measurability: report as unknown as Record<string, unknown>,
     refusal,
@@ -586,7 +645,7 @@ export async function checkMeasurabilityForEpic(
   const direction = input.direction ?? def?.defaultDirection ?? plan.direction;
   const { report } = await runMeasurability(
     ctx,
-    { metricId, metricName, source, projectKey, scopeType, scopeValues, metricKind, sourceQuery: source === 'posthog' ? { event: plan.event } : {} },
+    { metricId, metricName, source, projectKey, scopeType, scopeValues, metricKind, sourceQuery: source === 'posthog' ? posthogSourceQuery(plan) : {} },
     delta,
     windowDays,
   );

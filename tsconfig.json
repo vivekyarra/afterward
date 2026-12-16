@@ -12,7 +12,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
     "types": ["node", "vitest/globals"]
   },
   "include": ["src", "engine", "eval", "backtest", "scripts", "tests", "vite.config.ts", "vitest.config.ts"],

@@ -1,19 +1,12 @@
 # Afterward — Forge manifest
 #
-# Before `forge deploy`:
-#   1. Run `forge register` at the repo root and replace app.id below with the id it prints
-#      (or let `forge register` write it for you). It cannot be issued outside your Atlassian account.
-#   2. Build the Custom UI first: `npm run build:ui` (writes static/hello-world/build).
-#   3. Replace the two connector icon URLs below with URLs you host for the two connector icons
-#      (static/icons/connector-light.svg and connector-dark.svg are provided to host).
-#   4. Register the three Cypher queries in graph/queries/*.cypher in the Teamwork Graph Labs
-#      Query Builder and paste their keys into Afterward admin → Settings (see README).
-#   5. Confirm the Teamwork Graph read scopes below against the scopes shown on your site's
-#      Developer Console → Permissions page. Several are best-effort names; see docs/VERIFICATIONS.md.
+# Build the Custom UI before deploying: `npm run build:ui` (writes static/hello-world/build).
+# Function handlers are resolved relative to src/.
 
 app:
-  id: "REPLACE_WITH_FORGE_APP_ID"
-  name: Afterward
+  id: ari:cloud:ecosystem::app/75e2c0ea-b396-4980-aab8-edfb67e6e2b5
+  runtime:
+    name: nodejs24.x
 
 modules:
   jira:issueContext:
@@ -43,7 +36,8 @@ modules:
   rovo:agent:
     - key: afterward-agent
       name: Afterward
-      description: A product-outcomes analyst. Judges whether shipped Jira work actually worked, using recorded bets and verdicts only.
+      description: A product-outcomes analyst. Judges whether shipped Jira work
+        actually worked, using recorded bets and verdicts only.
       icon: resource:agent-resource;icon.svg
       prompt: resource:agent-resource;agent-prompt.md
       conversationStarters:
@@ -64,10 +58,9 @@ modules:
       function: rovoDraftBet
       actionVerb: GET
       description: >-
-        Draft a measurable bet for a Jira epic: metric, scope, baseline, target delta, window and
-        guardrails, plus a measurability check from real baseline variance and a refusal with an
-        alternative when the effect cannot be detected. Read-only with respect to Jira; a human must
-        accept the draft on the epic card before measurement starts.
+        Draft a measurable bet for a Jira epic: metric, target, window and a
+        measurability check. Refuses, with an alternative, when the effect can't
+        be detected. Read-only; a human accepts the draft on the epic.
       inputs:
         epicKey:
           title: Epic key
@@ -80,9 +73,9 @@ modules:
       function: rovoCheckMeasurability
       actionVerb: GET
       description: >-
-        Run the power check for one metric, target delta and window on an epic, using the real
-        baseline variance. Returns the minimum detectable effect, whether the bet is measurable, and
-        a concrete alternative (longer window or higher-volume metric) when it is not. Read-only.
+        Run the power check for a metric, target and window on an epic. Returns
+        the minimum detectable effect, whether the bet is measurable, and an
+        alternative when it is not. Read-only.
       inputs:
         epicKey:
           title: Epic key
@@ -93,7 +86,8 @@ modules:
           title: Metric
           type: string
           required: false
-          description: Optional built-in metric id (or posthog event id). Defaults to the epic's drafted metric.
+          description: Optional built-in metric id (or posthog event id). Defaults to the
+            epic's drafted metric.
         delta:
           title: Target effect
           type: number
@@ -110,9 +104,9 @@ modules:
       function: rovoGetVerdict
       actionVerb: GET
       description: >-
-        Return the recorded verdict for an epic or bet: effect, 90 percent interval, method, grade,
-        grade reason, explanation, confounders, guardrails and go-live time. Only reads recorded
-        results; never estimates or recomputes numbers.
+        Return the recorded verdict for an epic or bet: effect, 90 percent
+        interval, grade, reason, confounders and go-live. Only reads recorded
+        results; never estimates numbers.
       inputs:
         epicKey:
           title: Epic key
@@ -130,9 +124,9 @@ modules:
       function: rovoFindPrecedents
       actionVerb: GET
       description: >-
-        Find recorded past outcomes (real closed verdicts only) for similar epics, components or a
-        metric. Returns the real verdicts with grade, effect and closed date. Returns an honest
-        empty result when nothing comparable has closed yet.
+        Find recorded past outcomes (closed verdicts only) for similar epics,
+        components or a metric. Returns an honest empty result when nothing
+        comparable has closed.
       inputs:
         epicKey:
           title: Epic key
@@ -155,9 +149,9 @@ modules:
       function: rovoProposeNextStep
       actionVerb: GET
       description: >-
-        Propose the next step for a recorded verdict: turn the flag off after harm, iterate-or-retire
-        after a miss, or double down after a hit. Returns a proposal only and never executes it; a
-        human approves it on the verdict card in Jira.
+        Propose the next step for a recorded verdict: flag off after harm,
+        iterate or retire after a miss, double down after a hit. Proposal only;
+        a human approves it in Jira.
       inputs:
         epicKey:
           title: Epic key
@@ -185,7 +179,7 @@ modules:
         supportsIncrementalSync: true
       datasource:
         onConnectionChange:
-          function: onOutcomeReportsConnectionChange
+          function: onReportsConnection
 
     # C2 — PostHog feature flags written into Teamwork Graph as atlassian:feature-flag objects.
     - key: afterward-posthog-flags
@@ -201,14 +195,19 @@ modules:
         supportsIncrementalSync: true
       datasource:
         formConfiguration:
+          validateConnection:
+            function: validatePostHog
           instructions:
-            - Enter a PostHog personal API key with read access to feature flags and query read access for the project.
-            - The host must be https://us.posthog.com or https://eu.posthog.com in this build.
+            - Enter a PostHog personal API key with read access to feature flags
+              and query read access for the project.
+            - The host must be https://us.posthog.com or https://eu.posthog.com
+              in this build.
           form:
             - key: posthogSection
               type: header
               title: PostHog project
-              description: Afterward reads feature flags and flag activity for this PostHog project. It does not write to PostHog.
+              description: Afterward reads feature flags and flag activity for this PostHog
+                project. It does not write to PostHog.
               properties:
                 - key: host
                   label: PostHog host
@@ -223,10 +222,8 @@ modules:
                   type: string
                   isRequired: true
                   isSensitive: true
-        validateConnection:
-          function: validatePostHogConnection
         onConnectionChange:
-          function: onPostHogFlagsConnectionChange
+          function: onFlagsConnection
 
   trigger:
     - key: afterward-version-released
@@ -259,44 +256,44 @@ modules:
 
   function:
     - key: resolver
-      handler: src/resolvers/index.handler
+      handler: resolvers/index.handler
     - key: rovoDraftBet
-      handler: src/entry/handlers.rovoDraftBet
+      handler: entry/handlers.rovoDraftBet
     - key: rovoCheckMeasurability
-      handler: src/entry/handlers.rovoCheckMeasurability
+      handler: entry/handlers.rovoCheckMeasurability
     - key: rovoGetVerdict
-      handler: src/entry/handlers.rovoGetVerdict
+      handler: entry/handlers.rovoGetVerdict
     - key: rovoFindPrecedents
-      handler: src/entry/handlers.rovoFindPrecedents
+      handler: entry/handlers.rovoFindPrecedents
     - key: rovoProposeNextStep
-      handler: src/entry/handlers.rovoProposeNextStep
+      handler: entry/handlers.rovoProposeNextStep
     - key: onVersionReleased
-      handler: src/entry/handlers.onVersionReleased
+      handler: entry/handlers.onVersionReleased
     - key: onIssueUpdated
-      handler: src/entry/handlers.onIssueUpdated
+      handler: entry/handlers.onIssueUpdated
     - key: dailyScheduled
-      handler: src/entry/handlers.dailyScheduled
+      handler: entry/handlers.dailyScheduled
       timeoutSeconds: 120
     - key: hourlyScheduled
-      handler: src/entry/handlers.hourlyScheduled
+      handler: entry/handlers.hourlyScheduled
       timeoutSeconds: 120
     - key: queueBackfill
-      handler: src/entry/handlers.queueBackfill
+      handler: entry/handlers.queueBackfill
       timeoutSeconds: 900
     - key: queueMeasure
-      handler: src/entry/handlers.queueMeasure
+      handler: entry/handlers.queueMeasure
       timeoutSeconds: 300
     - key: queueSync
-      handler: src/entry/handlers.queueSync
+      handler: entry/handlers.queueSync
       timeoutSeconds: 300
-    - key: onOutcomeReportsConnectionChange
-      handler: src/entry/handlers.onOutcomeReportsConnectionChange
-    - key: validatePostHogConnection
-      handler: src/entry/handlers.validatePostHogConnectionHandler
-    - key: onPostHogFlagsConnectionChange
-      handler: src/entry/handlers.onPostHogFlagsConnectionChange
+    - key: onReportsConnection
+      handler: entry/handlers.onOutcomeReportsConnectionChange
+    - key: validatePostHog
+      handler: entry/handlers.validatePostHogConnectionHandler
+    - key: onFlagsConnection
+      handler: entry/handlers.onPostHogFlagsConnectionChange
     - key: preUninstall
-      handler: src/entry/handlers.preUninstall
+      handler: entry/handlers.preUninstall
 
   preUninstall:
     - key: afterward-pre-uninstall
@@ -304,19 +301,14 @@ modules:
 
 permissions:
   scopes:
-    # Jira: read work, comment and issue property write-back, JSM fields for CSAT / TTR metrics.
     - read:jira-work
     - write:jira-work
     - read:jira-user
     - read:servicedesk-request
-    # Installation storage: Forge SQL (bets, series, verdicts, audit) and KVS (settings, secrets, links).
     - storage:app
-    # Connector write scopes (C1 outcome reports, C2 PostHog flags).
     - write:object:jira
     - read:object:jira
     - delete:object:jira
-    # Teamwork Graph read scopes, one per traversed object type.
-    # NOTE: verify exact names against your site's Developer Console → Permissions; see docs/VERIFICATIONS.md.
     - read:graph:deployment:external
     - read:graph:commit:external
     - read:graph:issue:jira
@@ -329,9 +321,9 @@ permissions:
   external:
     fetch:
       backend:
-        - "https://us.posthog.com"
-        - "https://eu.posthog.com"
-        - "https://issues.apache.org"
+        - address: https://us.posthog.com
+        - address: https://eu.posthog.com
+        - address: https://issues.apache.org
 
 resources:
   - key: main
