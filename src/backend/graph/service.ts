@@ -1,7 +1,8 @@
 import { addDays, type ConfounderCandidate } from '../../../engine';
 import type { Ctx, JiraIssue } from '../ports';
 import { CHANGE_FOOTPRINT_DOC, CONFOUNDER_SWEEP_DOC, WHO_CARES_DOC } from './documents';
-import { issueKeyOf, isProductionDeployment, parseCustomQuery, toIso, type GraphNode } from './parse';
+import { issueKeyOf, isProductionDeployment,
+  deploymentSucceeded, parseCustomQuery, toIso, type GraphNode } from './parse';
 
 export interface WorkItemRef {
   key: string;
@@ -194,7 +195,8 @@ function deploymentsFrom(nodes: readonly GraphNode[]): DeploymentRef[] {
   for (const n of nodes) {
     const at = n.at;
     if (!at) continue;
-    const env = typeof n.props.environment === 'string' ? n.props.environment : typeof n.props.env === 'string' ? n.props.env : n.sublabel;
+    const named = n.props.environment as { displayName?: unknown } | null | undefined;
+    const env = named && typeof named === 'object' && typeof named.displayName === 'string' ? named.displayName : typeof n.props.environment === 'string' ? n.props.environment : typeof n.props.env === 'string' ? n.props.env : n.sublabel;
     out.push({ id: n.id, label: n.label, at, environment: env, url: n.url });
   }
   return out.sort((a, b) => a.at.localeCompare(b.at));
@@ -212,10 +214,21 @@ function flagsFrom(nodes: readonly GraphNode[]): FlagRef[] {
 function versionsFrom(nodes: readonly GraphNode[]): VersionRef[] {
   return nodes.map((n) => ({
     name: String(n.props.name ?? n.label),
-    releaseDate: typeof n.props.releaseDate === 'string' ? n.props.releaseDate : typeof n.props.releasedDate === 'string' ? n.props.releasedDate : n.at?.slice(0, 10),
+    releaseDate: typeof n.props.releaseDate === 'string' ? n.props.releaseDate : typeof n.props.releasedDate === 'string' ? n.props.releasedDate : typeof n.props.releasedAt === 'string' ? n.props.releasedAt : n.at?.slice(0, 10),
     released: typeof n.props.released === 'boolean' ? n.props.released : undefined,
     url: n.url,
   })).filter((v) => v.name);
+}
+
+/**
+ * The graph identifies an epic by ARI, not by key. Through Forge, Jira's `self` links carry the cloud
+ * id: https://api.atlassian.com/ex/jira/<cloudId>/rest/api/3/issue/<id>.
+ */
+export async function epicAriOf(ctx: Pick<Ctx, 'jira'>, epicKey: string): Promise<string> {
+  const issue = await ctx.jira.getIssue(epicKey);
+  const cloudId = issue?.self?.match(/\/ex\/jira\/([0-9a-f-]{36})\//i)?.[1];
+  if (!issue || !cloudId) throw new Error(`could not work out the graph id of ${epicKey}`);
+  return `ari:cloud:jira:${cloudId}:issue/${issue.id}`;
 }
 
 /** Q1 change_footprint with REST fallback. */
@@ -228,7 +241,7 @@ export async function readFootprint(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'
   }
   let columns: Record<string, GraphNode[]>;
   try {
-    const res = await ctx.graph.customQuery(CHANGE_FOOTPRINT_DOC, { queryKey, queryParams: { epicKey } });
+    const res = await ctx.graph.customQuery(CHANGE_FOOTPRINT_DOC, { queryKey, queryParams: { epicAri: await epicAriOf(ctx, epicKey) } });
     const parsed = parseCustomQuery(res);
     if (parsed.errors.length && !Object.keys(parsed.columns).length) {
       throw new Error(parsed.errors.join('; '));
@@ -256,7 +269,7 @@ export async function readFootprint(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'
     components: columns.components ?? [],
   };
   const deployments = deploymentsFrom(nodes.deployments);
-  const production = deployments.filter((_, i) => isProductionDeployment(nodes.deployments[i]!));
+  const production = deploymentsFrom(nodes.deployments.filter((n) => isProductionDeployment(n) && deploymentSucceeded(n)));
   const versions = versionsFrom(nodes.versions);
   const mergedVersions = versions.length ? versions : (restInfo?.versions ?? []);
   let goLiveAt: string | null = null;
@@ -390,7 +403,7 @@ export async function readConfounders(
   }
   let columns: Record<string, GraphNode[]>;
   try {
-    const res = await ctx.graph.customQuery(CONFOUNDER_SWEEP_DOC, { queryKey, queryParams: { epicKey: footprint.epicKey } });
+    const res = await ctx.graph.customQuery(CONFOUNDER_SWEEP_DOC, { queryKey, queryParams: { epicAri: await epicAriOf(ctx, footprint.epicKey) } });
     const parsed = parseCustomQuery(res);
     if (parsed.errors.length && !Object.keys(parsed.columns).length) throw new Error(parsed.errors.join('; '));
     columns = parsed.columns;
@@ -451,7 +464,7 @@ export async function readWhoCares(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'>
   if (!queryKey) return fallback('Q3 who_cares query key is not configured, so routing falls back to epic watchers and Jira components.');
   let columns: Record<string, GraphNode[]>;
   try {
-    const res = await ctx.graph.customQuery(WHO_CARES_DOC, { queryKey, queryParams: { epicKey } });
+    const res = await ctx.graph.customQuery(WHO_CARES_DOC, { queryKey, queryParams: { epicAri: await epicAriOf(ctx, epicKey) } });
     const parsed = parseCustomQuery(res);
     if (parsed.errors.length && !Object.keys(parsed.columns).length) throw new Error(parsed.errors.join('; '));
     columns = parsed.columns;

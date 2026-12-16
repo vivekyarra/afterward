@@ -21,8 +21,11 @@ export interface ParsedCustomQuery {
 }
 
 const DATE_KEYS = [
+  'deploymentCreatedAt',
   'deployedAt',
   'deployed_at',
+  'commitCreatedAt',
+  'releasedAt',
   'committedDate',
   'authoredDate',
   'releasedDate',
@@ -30,6 +33,8 @@ const DATE_KEYS = [
   'updatedAt',
   'lastUpdatedAt',
   'updated',
+  'workItemResolvedAt',
+  'workItemCreatedAt',
   'createdAt',
   'created',
   'timestamp',
@@ -63,13 +68,33 @@ export function nodeDate(props: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+/** Aliases used in documents.ts -> the plain field name the app reads. */
+const FIELD_ALIASES: Record<string, string> = {
+  flagKey: 'key',
+  versionName: 'name',
+  componentName: 'name',
+  goalName: 'name',
+  userName: 'displayName',
+  teamName: 'displayName',
+};
+
+/** The queries return the epic and its children separately; the app reads them together. */
+const COLUMN_ALIASES: Record<string, string> = {
+  epic: 'workItems',
+  children: 'workItems',
+  childCommits: 'commits',
+  childDeployments: 'deployments',
+  versionFlags: 'flags',
+};
+
 function toNode(raw: unknown): GraphNode | null {
   if (!isRecord(raw)) return null;
   // Custom query nodes may wrap data in a `data` object (GraphQL fragments) or be flat.
   const data = isRecord(raw.data) ? raw.data : raw;
   const props: Record<string, unknown> = { ...data };
+  for (const [alias, name] of Object.entries(FIELD_ALIASES)) if (props[alias] !== undefined) props[name] ??= props[alias];
   const type = str(data.__typename) ?? str(raw.__typename) ?? str(data.type) ?? 'Unknown';
-  const key = str(data.key) ?? str(data.name) ?? str(data.displayName) ?? str(data.id) ?? str(raw.id) ?? '';
+  const key = str(props.key) ?? str(props.name) ?? str(props.displayName) ?? str(data.id) ?? str(raw.id) ?? '';
   const id = String(raw.id ?? data.id ?? key);
   let label = key || id;
   if (type === 'JiraWorkItem' && str(data.key)) {
@@ -130,8 +155,9 @@ export function parseCustomQuery(response: unknown): ParsedCustomQuery {
     const columns = Array.isArray(node.columns) ? node.columns : [];
     for (const col of columns) {
       if (!isRecord(col)) continue;
-      const key = String(col.key ?? '');
-      if (!key) continue;
+      const rawKey = String(col.key ?? '');
+      if (!rawKey) continue;
+      const key = COLUMN_ALIASES[rawKey] ?? rawKey;
       if (!out[key]) {
         out[key] = [];
         seen[key] = new Set();
@@ -151,13 +177,19 @@ export function parseCustomQuery(response: unknown): ParsedCustomQuery {
 
 const ENV_KEYS = ['environment', 'env', 'environmentType', 'environmentName', 'stage', 'type'];
 
+/** A deployment that failed, was cancelled or is still running never put the change live. */
+export function deploymentSucceeded(node: GraphNode): boolean {
+  const state = node.props.state;
+  return typeof state !== 'string' || /success/i.test(state);
+}
+
 /** Production deployment detection. Unknown or non-production environments are not treated as production. */
 export function isProductionDeployment(node: GraphNode): boolean {
   const candidates: string[] = [];
   for (const key of ENV_KEYS) {
     const v = node.props[key];
     if (typeof v === 'string') candidates.push(v);
-    if (isRecord(v) && typeof v.name === 'string') candidates.push(v.name);
+    if (isRecord(v)) for (const part of [v.name, v.displayName, v.type]) if (typeof part === 'string') candidates.push(part);
   }
   if (typeof node.sublabel === 'string') candidates.push(node.sublabel);
   const joined = candidates.join(' ');

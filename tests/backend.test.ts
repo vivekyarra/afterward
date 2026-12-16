@@ -8,6 +8,7 @@ import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/bac
 import { PostHogClient } from '../src/backend/posthog';
 import { publicReleaseKey } from '../src/backend/actions';
 import { refreshGraphHealth } from '../src/backend/graph/health';
+import { epicAriOf, readFootprint } from '../src/backend/graph/service';
 import { measureBet } from '../src/backend/measure';
 import { measureHistoryRelease, type HistoryProvider, type HistoryRelease } from '../src/backend/backfill';
 import { buildLedger } from '../src/backend/views';
@@ -673,5 +674,41 @@ describe('graph health', () => {
     }
     const report = await refreshGraphHealth(ctx);
     expect(report.probedEpics.map((p) => p.epicKey)).toEqual([EPIC]);
+  });
+});
+
+describe('graph change footprint', () => {
+  const col = (key: string, nodes: Record<string, unknown>[]) => ({ key, value: { __typename: 'CypherQueryResultListNode', nodes: nodes.map((data) => ({ id: data.id, data })) } });
+  const deployment = (id: string, state: string, at: string, environment = { displayName: 'github-pages', type: 'PRODUCTION' }) => ({ __typename: 'ExternalDeployment', id, displayName: id, environment, state, deploymentCreatedAt: at });
+
+  it('uses the first successful production deployment, across the epic and its children', async () => {
+    const ctx = projectCtx();
+    const cloudId = '11111111-2222-3333-4444-555555555555';
+    const getIssue = ctx.jira.getIssue.bind(ctx.jira);
+    ctx.jira.getIssue = async (key) => {
+      const issue = await getIssue(key);
+      return issue && { ...issue, self: `https://api.atlassian.com/ex/jira/${cloudId}/rest/api/3/issue/${issue.id}` };
+    };
+    ctx.settings = { ...ctx.settings, queryKeys: { q1: 'k1', q2: '', q3: '' } };
+    let params: Record<string, unknown> = {};
+    ctx.graph.customQuery = async (_doc, variables) => {
+      params = variables.queryParams;
+      return { data: { customQuery: { edges: [{ node: { columns: [
+        { key: 'epic', value: { __typename: 'CypherQueryResultNode', id: 'e', data: { __typename: 'JiraWorkItem', id: 'e', key: EPIC, summary: 'Epic' } } },
+        col('children', [{ __typename: 'JiraWorkItem', id: 'c', key: 'AFT-2', summary: 'Child' }]),
+        col('commits', [{ __typename: 'ExternalCommit', id: 'c1' }]),
+        col('childCommits', [{ __typename: 'ExternalCommit', id: 'c2' }]),
+        col('deployments', [deployment('failed', 'FAILED', '2026-12-16T07:30:27Z'), deployment('live', 'SUCCESSFUL', '2026-12-16T07:32:34Z')]),
+        col('childDeployments', [deployment('staging', 'SUCCESSFUL', '2026-12-16T07:00:00Z', { displayName: 'staging', type: 'STAGING' })]),
+      ] } }] } } };
+    };
+    const f = await readFootprint(ctx, EPIC);
+    expect(params.epicAri).toBe(await epicAriOf(ctx, EPIC));
+    expect(String(params.epicAri)).toContain(`ari:cloud:jira:${cloudId}:issue/`);
+    expect(f.source).toBe('graph');
+    expect(f.workItems.map((w) => w.key)).toEqual([EPIC, 'AFT-2']);
+    expect(f.commits).toBe(2);
+    expect(f.goLivePrecision).toBe('deployment');
+    expect(f.goLiveAt).toBe('2026-12-16T07:32:34.000Z');
   });
 });

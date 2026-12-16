@@ -423,9 +423,8 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
         <fieldset disabled={!admin || busy !== null}>
           <legend>Teamwork Graph query keys</legend>
           <p className="aw-muted aw-small">
-            Register <code>graph/queries/change_footprint.cypher</code> (Q1), <code>confounder_sweep.cypher</code> (Q2) and{' '}
-            <code>who_cares.cypher</code> (Q3) in the Teamwork Graph Labs Query Builder, then paste the keys here. Without
-            keys, graph reads fall back to Jira REST and verdict confidence is lowered with the reason shown.
+            These are filled in for you. Change them only if you run your own copy of Afterward with its own registered
+            queries.
           </p>
           <div className="aw-form-grid aw-form-grid-3">
             <label className="aw-field" htmlFor="aw-q1">
