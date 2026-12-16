@@ -1,7 +1,10 @@
 # Marketplace material
 
 Copy-ready answers for the Atlassian Marketplace listing. Replace bracketed placeholders with real
-values before submission. Nothing here claims a deployment or live customer that does not exist.
+values before submission.
+
+**Before submitting:** once an app is submitted for listing, Atlassian turns off its install link.
+Anyone who needs to install from that link, such as hackathon judges, must do so first.
 
 ## Listing summary
 
@@ -48,9 +51,8 @@ repositories or to PostHog.
 
 ## Support
 
-- Support contact: `[support email]`
+- Support contact: https://github.com/vivekyarra/afterward/issues
 - Documentation: this repository (`README.md`, `docs/`)
-- Response target: `[e.g. 2 business days]`
 - Supported Atlassian products: Jira Software / Jira Service Management (Cloud), Forge runtime.
 - Known limitations: see `docs/VERIFICATIONS.md`. Teamwork Graph scope names and connector object
   schemas must be confirmed per tenant; graph features degrade to Jira REST with a lower grade.
