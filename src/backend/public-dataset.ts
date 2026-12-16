@@ -653,9 +653,10 @@ export async function runPublicDatasetImport(
           epicSummary: `${sourceName} ${release.projectKey} ${release.versionName} (public release ${release.releaseDate})`,
           provider,
           actor: PUBLIC_DATASET_ACTOR,
+          margin: ctx.settings.historyMargin,
           degradeReason:
             'Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available',
-          rationale: `Real public history from The Public Jira Dataset (Montgomery, Lüders & Maalej, MSR 2022; CC BY 4.0; zenodo.org/records/15719919), read-only. Version "${release.versionName}" of ${sourceName} ${release.projectKey} was released ${release.releaseDate}. Product-level guardrail: a release should not raise bug reports by more than ${Math.round(DEFAULT_HISTORY_MARGIN * 100)}% within ${PUBLIC_DATASET_WINDOW_DAYS} days, measured across all new bug reports of the product. No target or intent is invented. No stock price or revenue is shown; no company endorses Afterward.`,
+          rationale: `Real public history from The Public Jira Dataset (Montgomery, Lüders & Maalej, MSR 2022; CC BY 4.0; zenodo.org/records/15719919), read-only. Version "${release.versionName}" of ${sourceName} ${release.projectKey} was released ${release.releaseDate}. Product-level guardrail: a release should not raise bug reports by more than ${Math.round((ctx.settings.historyMargin ?? DEFAULT_HISTORY_MARGIN) * 100)}% within ${PUBLIC_DATASET_WINDOW_DAYS} days, measured across all new bug reports of the product. No target or intent is invented. No stock price or revenue is shown; no company endorses Afterward.`,
         });
         if (outcome.measured) {
           summary.measured += 1;

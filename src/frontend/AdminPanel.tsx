@@ -124,6 +124,12 @@ function GraphHealth({
   );
 }
 
+/** "connector_connected" -> "Connector connected". */
+function plainAction(action: string): string {
+  const words = action.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
   const [state, setState] = useState<AdminState | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -606,32 +612,30 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
         {state.audit.length === 0 ? (
           <p className="aw-muted">No audit entries yet.</p>
         ) : (
-          <table className="aw-table">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Who</th>
-                <th scope="col">Action</th>
-                <th scope="col">Target</th>
-                <th scope="col">Detail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.audit.map((a, i) => (
-                <tr key={`${a.at}-${i}`}>
-                  <td className="aw-small">{dateTime(a.at)}</td>
-                  <td className="aw-small">
-                    <code>{a.actor}</code>
-                  </td>
-                  <td>
-                    <code className="aw-code">{a.action}</code>
-                  </td>
-                  <td className="aw-small">{a.target}</td>
-                  <td className="aw-small">{a.detail ?? '—'}</td>
+          <div className="aw-table-wrap">
+            <table className="aw-table aw-audit">
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Who</th>
+                  <th scope="col">What happened</th>
+                  <th scope="col">Detail</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {state.audit.map((a, i) => (
+                  <tr key={`${a.at}-${i}`}>
+                    <td className="aw-small aw-nowrap">{dateTime(a.at)}</td>
+                    <td className="aw-small aw-nowrap">{a.actor.startsWith('afterward') ? 'Afterward' : 'A Jira user'}</td>
+                    <td className="aw-small" title={a.target}>
+                      {plainAction(a.action)}
+                    </td>
+                    <td className="aw-small aw-break">{a.detail ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
