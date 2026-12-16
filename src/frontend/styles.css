@@ -752,3 +752,17 @@ code,
     display: none;
   }
 }
+
+.aw-nowrap {
+  white-space: nowrap;
+}
+
+.aw-break {
+  overflow-wrap: anywhere;
+}
+
+.aw-audit th:nth-child(4),
+.aw-audit td:nth-child(4) {
+  display: table-cell;
+  min-width: 220px;
+}

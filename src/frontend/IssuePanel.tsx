@@ -581,7 +581,7 @@ export function IssuePanel({ issueKey, siteUrl }: Props) {
           {data.goLive && (bet.status === 'accepted' || bet.status === 'measuring') && (
             <div className="aw-golive">
               <strong>Go-live check:</strong> {data.goLive.note}
-              {data.goLive.at ? ` Found ${day(data.goLive.at)} (${data.goLive.precision === 'deployment' ? 'production deployment' : 'release date'}).` : ''}
+              {data.goLive.at ? ` Found ${day(data.goLive.at)} (${startLabel(data.goLive.precision)}).` : ''}
             </div>
           )}
           {data.isParentBet && (
