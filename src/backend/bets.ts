@@ -125,7 +125,7 @@ const numberIn = (text: string, re: RegExp): number | null => {
  *   "Planned visitors: 120", "Planning baseline: 50%".
  */
 export function posthogTermsIn(text: string): { flag: FlagPlan | null; delta: number | null; windowDays: number | null; direction: Direction | null } {
-  const flagKey = text.match(/posthog\s+(?:feature\s+)?flag\s*[:=]?\s+([A-Za-z0-9][A-Za-z0-9_-]*)/i)?.[1] ?? null;
+  const flagKey = text.match(/posthog\s+(?:feature\s+)?flag\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]*)/i)?.[1] ?? null;
   const target = text.match(/\btarget\s*[:=]\s*([+\-\u2212]?)\s*(\d+(?:\.\d+)?)\s*%/i);
   const windowDays = numberIn(text, /\bwindow\s*[:=]\s*(\d{1,3})\s*days?/i);
   const rate = numberIn(text, /\bplanning baseline\s*[:=]\s*(\d+(?:\.\d+)?)\s*%/i);
