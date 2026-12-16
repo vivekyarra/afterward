@@ -191,6 +191,8 @@ export function computeGraphHealth(
   if (!config.connectionIds.outcomeReports) notes.push('The Outcome Reports connector has no active connection id, so verdicts are not written to Teamwork Graph yet.');
   if (!config.connectionIds.posthogFlags && config.posthogConfigured) notes.push('The PostHog flags connector has no active connection id, so flags are not synced to Teamwork Graph yet.');
   if (!config.posthogConfigured) notes.push('PostHog is not configured: only built-in Jira metrics are available (no external keys, no egress).');
+  const reasons = [...new Set(probes.flatMap((p) => [p.footprint, p.confounders, p.whoCares]).filter((r) => r.degraded).map((r) => r.degradedReason))];
+  for (const reason of reasons) if (reason) notes.push(reason);
   const degraded = probes.filter((p) => p.footprint.source === 'rest').length;
   if (degraded > 0) notes.push(`${degraded} of ${probes.length} probed epics used the REST fallback because the graph read returned no data. Missing scopes return empty results silently, so check the Query Builder registrations and admin-approved scopes.`);
   notes.push('A missing scope returns empty results rather than an error. If an edge you expect is marked missing, confirm the scope is in the manifest and approved by a site admin.');
