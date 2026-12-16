@@ -3,27 +3,28 @@
  * The exact node fields available in TWG Preview may evolve; these selections follow the documented
  * object fields and can be adjusted in one place. The parser below is tolerant of missing optional fields.
  *
- * Variables: { queryKey, queryParams: { epicKey } }
+ * Variables: { queryKey, queryParams: { epicAri } }
  */
 
+// Checked against the live schema on 2026-12-16. Aliases avoid GraphQL field conflicts between types
+// whose fields share a name but not a nullability; parse.ts turns them back into plain names.
 const NODE_FIELDS = `
-  id
   __typename
-  ... on JiraWorkItem { key summary issueType status created updated url }
-  ... on ExternalCommit { displayName message committedDate authoredDate url }
-  ... on ExternalDeployment { displayName environment deployedAt createdAt updatedAt url }
-  ... on ExternalFeatureFlag { displayName key status updatedAt createdAt url }
-  ... on JiraVersion { name released releasedDate startDate url }
-  ... on CompassComponent { name displayName description url }
-  ... on AtlassianGoal { name displayName description url }
-  ... on AtlassianUser { accountId displayName email }
-  ... on AtlassianTeam { displayName name }
+  ... on JiraWorkItem { id key summary workItemCreatedAt: createdAt workItemResolvedAt: resolvedAt webUrl }
+  ... on ExternalCommit { id displayName message commitCreatedAt: createdAt url }
+  ... on ExternalDeployment { id displayName environment { displayName type } state deploymentCreatedAt: createdAt url }
+  ... on ExternalFeatureFlag { id displayName flagKey: key }
+  ... on JiraVersion { id versionName: name releasedAt }
+  ... on CompassComponent { id componentName: name url }
+  ... on AtlassianGoal { id goalName: name url }
+  ... on AtlassianUser { id accountId userName: name }
+  ... on AtlassianTeam { id teamName: displayName }
 `;
 
 function documentFor(fieldNames: string[]): string {
   const colKeys = JSON.stringify(fieldNames);
   return `
-query AfterwardPersisted($queryKey: String!, $queryParams: CypherRequestParams) {
+query afterward_persistedQuery($queryKey: String!, $queryParams: CypherRequestParams) {
   customQuery(queryKey: $queryKey, queryParams: $queryParams, first: 10) {
     edges {
       node {

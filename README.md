@@ -110,12 +110,12 @@ The three persisted queries live in `graph/queries/`:
 
 | File | Question | Params |
 |---|---|---|
-| `change_footprint.cypher` (Q1) | What did this epic change, and when did it really go live? | `$epicKey` |
-| `confounder_sweep.cypher` (Q2) | What else touched the same area around the window? | `$epicKey` |
-| `who_cares.cypher` (Q3) | Who must hear the verdict? | `$epicKey` |
+| `change_footprint.cypher` (Q1) | What did this epic change, and when did it really go live? | `$epicAri` |
+| `confounder_sweep.cypher` (Q2) | What else touched the same area around the window? | `$epicAri` |
+| `who_cares.cypher` (Q3) | Who must hear the verdict? | `$epicAri` |
 
-Register each in the Teamwork Graph Labs **Query Builder**, then paste the returned query keys into
-**Afterward admin → Settings** (or set `AFTERWARD_Q1_KEY`, `AFTERWARD_Q2_KEY`, `AFTERWARD_Q3_KEY`).
+They are registered to this app and their keys ship with it, so there is nothing to set up. If you deploy
+your own copy, register them for your own app id and enter the new keys in Afterward settings.
 If a query key is missing or a graph read fails, Afterward falls back to Jira REST, lowers the
 verdict grade, and states the fallback reason. It never silently drops the limitation.
 

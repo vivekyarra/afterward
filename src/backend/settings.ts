@@ -1,10 +1,17 @@
 import type { AppSettings } from './ports';
 
+/** Keys of the queries in graph/queries/, registered to this app. They are ids, not secrets. */
+export const REGISTERED_QUERY_KEYS = {
+  q1: '2c30ebf1-090f-4905-8c2e-ed0505842c06',
+  q2: '00f30375-13ac-43f3-b6cd-a9bfe31093f9',
+  q3: 'cccd9b37-8557-4ae2-80ed-f3af0b663a57',
+};
+
 export const DEFAULT_SETTINGS: AppSettings = {
   posthogHost: 'https://us.posthog.com',
   posthogProjectId: '',
   posthogConfigured: false,
-  queryKeys: { q1: '', q2: '', q3: '' },
+  queryKeys: { ...REGISTERED_QUERY_KEYS },
   connectionIds: { outcomeReports: '', posthogFlags: '' },
   autoAcceptBuiltin: true,
   csatFieldId: '',
@@ -52,7 +59,11 @@ export async function loadSettings(): Promise<AppSettings> {
   const merged: AppSettings = {
     ...DEFAULT_SETTINGS,
     ...saved,
-    queryKeys: { ...DEFAULT_SETTINGS.queryKeys, ...(saved.queryKeys ?? {}) },
+    queryKeys: {
+      q1: saved.queryKeys?.q1 || REGISTERED_QUERY_KEYS.q1,
+      q2: saved.queryKeys?.q2 || REGISTERED_QUERY_KEYS.q2,
+      q3: saved.queryKeys?.q3 || REGISTERED_QUERY_KEYS.q3,
+    },
     connectionIds: { ...DEFAULT_SETTINGS.connectionIds, ...(saved.connectionIds ?? {}) },
     posthogConfigured: Boolean((saved.posthogHost ?? DEFAULT_SETTINGS.posthogHost) && saved.posthogProjectId && hasKey),
   };

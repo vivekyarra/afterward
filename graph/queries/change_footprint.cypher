@@ -1,46 +1,28 @@
-// Q1 — change_footprint
-// What did this epic actually change, and when did it really go live?
-// Persisted query params: $epicKey (e.g. "ENG-142")
-// Validate in TWG Labs Query Builder and register against the Afterward Forge app;
-// store the returned queryKey in Afterward settings (or AFTERWARD_Q1_KEY).
+// Q1: change_footprint
+// What did this epic change, and when did it really go live?
+// Parameter: $epicAri, for example ari:cloud:jira:<cloudId>:issue/<issueId>. The graph cannot look up
+// an epic by its key. Columns that start with "child" are merged into their parent column in parse.ts.
+// Registered query text is immutable: a change here needs a new registration and a new key in settings.
 //
-// Scopes required (every object in the traversal, including intermediate hops):
-//   read:graph:issue:jira, read:graph:commit:external, read:graph:deployment:external,
-//   read:graph:feature-flag:external, read:graph:version:jira, read:graph:component:compass
+// Scopes: issue:jira, commit, deployment, feature-flag, version:jira, component:compass
 
-MATCH (epic:JiraWorkItem {key: $epicKey})
+MATCH (epic:JiraWorkItem {ari: $epicAri})
 OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(child:JiraWorkItem)
 WITH epic, collect(DISTINCT child) AS children
-WITH [epic] + children AS workItems
-
-// work items -> commits
-OPTIONAL MATCH (w:JiraWorkItem)-[:jira_work_item_links_external_commit]->(commit:ExternalCommit)
-WHERE w IN workItems
-WITH workItems, collect(DISTINCT commit) AS commits
-
-// commits <- deployments (production is selected in Afterward code; no time filtering in the graph)
-OPTIONAL MATCH (deployment:ExternalDeployment)-[:external_deployment_has_external_commit]->(commit:ExternalCommit)
-WHERE commit IN commits
-WITH workItems, commits, collect(DISTINCT deployment) AS deployments
-
-// work items / fixVersions -> feature flags
-OPTIONAL MATCH (w:JiraWorkItem)-[:jira_work_item_links_external_feature_flag]->(flag:ExternalFeatureFlag)
-WHERE w IN workItems
-WITH workItems, commits, deployments, collect(DISTINCT flag) AS itemFlags
-
-OPTIONAL MATCH (v:JiraVersion)-[:jira_version_links_jira_work_item]->(w:JiraWorkItem)
-WHERE w IN workItems
-OPTIONAL MATCH (v)-[:jira_version_links_external_feature_flag]->(versionFlag:ExternalFeatureFlag)
-WITH workItems, commits, deployments, itemFlags, collect(DISTINCT v) AS versions, collect(DISTINCT versionFlag) AS versionFlags
-
-// work items -> Compass components
-OPTIONAL MATCH (w:JiraWorkItem)-[:jira_work_item_impacts_compass_component]->(component:CompassComponent)
-WHERE w IN workItems
-WITH workItems, commits, deployments, itemFlags, versions, versionFlags, collect(DISTINCT component) AS components
-
-RETURN workItems,
-       commits,
-       deployments,
-       itemFlags + versionFlags AS flags,
-       versions,
-       components
+OPTIONAL MATCH (epic)-[:jira_work_item_links_external_commit]->(c1:ExternalCommit)
+WITH epic, children, collect(DISTINCT c1) AS commits
+OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(:JiraWorkItem)-[:jira_work_item_links_external_commit]->(c2:ExternalCommit)
+WITH epic, children, commits, collect(DISTINCT c2) AS childCommits
+OPTIONAL MATCH (epic)-[:jira_work_item_links_external_commit]->(:ExternalCommit)<-[:external_deployment_has_external_commit]-(d1:ExternalDeployment)
+WITH epic, children, commits, childCommits, collect(DISTINCT d1) AS deployments
+OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(:JiraWorkItem)-[:jira_work_item_links_external_commit]->(:ExternalCommit)<-[:external_deployment_has_external_commit]-(d2:ExternalDeployment)
+WITH epic, children, commits, childCommits, deployments, collect(DISTINCT d2) AS childDeployments
+OPTIONAL MATCH (epic)-[:jira_work_item_links_external_feature_flag]->(f1:ExternalFeatureFlag)
+WITH epic, children, commits, childCommits, deployments, childDeployments, collect(DISTINCT f1) AS flags
+OPTIONAL MATCH (epic)<-[:jira_version_links_jira_work_item]-(v1:JiraVersion)
+WITH epic, children, commits, childCommits, deployments, childDeployments, flags, collect(DISTINCT v1) AS versions
+OPTIONAL MATCH (epic)<-[:jira_version_links_jira_work_item]-(:JiraVersion)-[:jira_version_links_external_feature_flag]->(f2:ExternalFeatureFlag)
+WITH epic, children, commits, childCommits, deployments, childDeployments, flags, versions, collect(DISTINCT f2) AS versionFlags
+OPTIONAL MATCH (epic)-[:jira_work_item_impacts_compass_component]->(k1:CompassComponent)
+WITH epic, children, commits, childCommits, deployments, childDeployments, flags, versions, versionFlags, collect(DISTINCT k1) AS components
+RETURN epic, children, commits, childCommits, deployments, childDeployments, flags, versions, versionFlags, components

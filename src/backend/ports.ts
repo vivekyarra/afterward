@@ -4,6 +4,8 @@ import type { Store } from './storage/types';
 
 /** Extra fields we read from Jira issues beyond JiraIssueLite. */
 export interface JiraIssue extends JiraIssueLite {
+  /** REST self link. Through Forge it contains the cloud id. */
+  self?: string;
   fields: JiraIssueLite['fields'] & {
     summary?: string;
     description?: unknown;
