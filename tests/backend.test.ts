@@ -730,17 +730,18 @@ describe('flag bet from draft to verdict', () => {
   const description =
     'PostHog event: install_cta_clicked PostHog flag: install-cta-top Planning baseline: 30% Target: +80% Planned visitors: 100 Window: 6 days';
 
-  function posthogApi(arms: [string, number, number][], activity: unknown[]) {
+  function posthogApi(arms: [string, number, number][], activity: unknown[] | 'forbidden') {
     return new PostHogClient({ host: 'https://us.posthog.com', projectId: '1', apiKey: 'test' }, (async (url: string, init?: { body?: string }) => {
       const json = (body: unknown) => new Response(JSON.stringify(body));
-      if (url.includes('/activity/')) return json({ results: activity });
+      if (url.includes('/activity/')) return activity === 'forbidden' ? new Response('{}', { status: 403 }) : json({ results: activity });
       if (url.includes('/feature_flags/')) return json({ results: [{ id: 7, key: 'install-cta-top', active: true, created_at: '2026-12-15T19:43:16Z' }], next: null });
       const query = String(JSON.parse(init?.body ?? '{}').query?.query ?? '');
+      if (query.includes('min(timestamp)')) return json({ columns: ['first', 'visitors'], results: [['2026-12-16T09:44:08.000Z', 11]] });
       return query.includes('GROUP BY arm') ? json({ columns: ['arm', 'users', 'conversions'], results: arms }) : json({ columns: ['day', 'value'], results: [] });
     }) as unknown as typeof fetch);
   }
 
-  async function run(arms: [string, number, number][]) {
+  async function run(arms: [string, number, number][], canReadHistory = true) {
     const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Website'], changeDay: '2026-12-16', fixVersion: { name: 'Website 1.0', releaseDate: '2026-12-16' } });
     const getIssue = jira.getIssue.bind(jira);
     jira.getIssue = async (key) => {
@@ -748,7 +749,7 @@ describe('flag bet from draft to verdict', () => {
       return issue && key === EPIC ? { ...issue, fields: { ...issue.fields, description } } : issue;
     };
     const ctx = makeCtx(jira, { now: '2026-12-16T07:47:00.000Z' });
-    ctx.posthog = posthogApi(arms, [
+    ctx.posthog = posthogApi(arms, !canReadHistory ? 'forbidden' : [
       { created_at: ON, activity: 'updated', detail: { changes: [{ field: 'active', before: false, after: true }] } },
       { created_at: '2026-12-15T19:43:16Z', activity: 'created', detail: {} },
     ]);
@@ -770,6 +771,13 @@ describe('flag bet from draft to verdict', () => {
     expect(verdict.verdict).toBe('Hit');
     expect(verdict.grade).toBe('A');
     expect(notes.join(' ')).toMatch(/Jira REST|REST/);
+  });
+
+  it('uses the first visitor when the key cannot read the flag history', async () => {
+    const { bet, verdict } = await run([['exposed', 52, 31], ['control', 50, 12]], false);
+    expect(bet.goLiveAt).toBe('2026-12-16T09:44:08.000Z');
+    expect(bet.goLivePrecision).toBe('flag_activation');
+    expect(verdict.grade).toBe('A');
   });
 
   it('does not turn a small difference into a Hit', async () => {

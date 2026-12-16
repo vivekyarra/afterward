@@ -40,7 +40,7 @@ export function outcomeReportBody(input: Omit<OutcomeReportInput, 'readerAccount
     lines.push(`Effect: ${pct(r.effect, 1)} (90% interval ${r.lo !== null ? pct(r.lo, 1) : 'n/a'} to ${r.hi !== null ? pct(r.hi, 1) : 'n/a'}). Observed ${r.observedTotal} vs counterfactual ${r.counterfactualTotal}.`);
   }
   lines.push(`Method: ${r.method}. Baseline ${r.counterfactual.baselineDays} days, window ${r.counterfactual.windowDays} days (${r.windowFrom} to ${r.windowTo}).`);
-  lines.push(`Go-live precision: ${r.goLivePrecision === 'deployment' ? 'exact production deployment' : r.goLivePrecision === 'flag_activation' ? 'exact time the feature flag was switched on' : 'release date'}.`);
+  lines.push(`Go-live precision: ${r.goLivePrecision === 'deployment' ? 'exact production deployment' : r.goLivePrecision === 'flag_activation' ? 'exact start of the feature flag test' : 'release date'}.`);
   lines.push(`Confidence ${r.grade}: ${r.gradeReason}`);
   lines.push('');
   lines.push('Confounders');

@@ -445,14 +445,19 @@ export async function measureBet(ctx: Ctx, betId: string): Promise<MeasureOutcom
  */
 export async function withFlagStart(ctx: Pick<Ctx, 'posthog'>, bet: BetRecord, footprint: ChangeFootprint): Promise<ChangeFootprint> {
   if (!bet.flagKey || !ctx.posthog || !footprint.goLiveAt) return footprint;
-  const at = await ctx.posthog.flagActivatedAt(bet.flagKey).catch(() => null);
+  // The change history needs an extra PostHog permission. Without it, the first visitor placed in the
+  // test marks the start just as exactly: nobody could have been affected before then.
+  const switchedOn = await ctx.posthog.flagActivatedAt(bet.flagKey).catch(() => null);
+  const at = switchedOn ?? (await ctx.posthog.firstExposureAt(bet.flagKey).catch(() => null));
   if (!at) return footprint;
   return {
     ...footprint,
     goLiveAt: at,
     goLivePrecision: 'flag_activation',
-    goLiveSource: 'PostHog flag switched on',
-    goLiveNote: `The window starts when the PostHog flag "${bet.flagKey}" was switched on.`,
+    goLiveSource: switchedOn ? 'PostHog flag switched on' : 'first visitor in the PostHog flag test',
+    goLiveNote: switchedOn
+      ? `The window starts when the PostHog flag "${bet.flagKey}" was switched on.`
+      : `The window starts when the first visitor was placed in the PostHog flag test "${bet.flagKey}".`,
   };
 }
 

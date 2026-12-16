@@ -59,7 +59,7 @@ export function buildFlagObject(input: {
     : `Last changed ${flag.updatedAt || now}; created ${flag.createdAt || now}.`;
   const description = [flag.description, historyText, linkedKeys.length ? `Linked Jira work items: ${linkedKeys.join(', ')}` : ''].filter(Boolean).join('\n');
   const obj: ConnectorObject = {
-    schemaVersion: '1.0',
+    schemaVersion: '2.0',
     id: flagExternalId(projectId, flag.key),
     updateSequenceNumber: input.updateSequenceNumber,
     displayName: flag.name || flag.key,

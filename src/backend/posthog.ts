@@ -194,6 +194,17 @@ export class PostHogClient {
     return activity.length && !turnedOff && Number.isFinite(created) ? new Date(created).toISOString() : null;
   }
 
+  /** When the first visitor was placed in the flag test. Null when nobody has been yet. */
+  async firstExposureAt(flagKey: string): Promise<string | null> {
+    const value = `replaceAll(JSONExtractRaw(properties, ${hogqlString(`$feature/${flagKey}`)}), '"', '')`;
+    const rows = await this.hogql<{ first: string | null; visitors: number | string }>(
+      `SELECT min(timestamp) AS first, count(DISTINCT distinct_id) AS visitors FROM events WHERE ${value} NOT IN ('', 'null', 'false')`,
+    );
+    const row = rows[0];
+    const ms = row?.first && Number(row.visitors) > 0 ? Date.parse(row.first) : Number.NaN;
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+  }
+
   /** Execute a HogQL query via /query/. */
   async hogql<T = Record<string, unknown>>(query: string): Promise<T[]> {
     const res = await this.request<{ results?: unknown[][]; columns?: string[] }>('POST', this.projectPath('/query/'), {
