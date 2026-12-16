@@ -211,7 +211,8 @@ export function computeGraphHealth(
 
 /** Probe the graph for the most recent epics that have bets and return a fresh Graph Health report. */
 export async function refreshGraphHealth(ctx: Ctx): Promise<GraphHealthReport> {
-  const bets = (await ctx.store.listBets()).slice(0, 5);
+  // Imported public releases have no Jira issue on this site, so there is nothing to probe.
+  const bets = (await ctx.store.listBets()).filter((b) => /^[A-Z][A-Z0-9_]*-\d+$/.test(b.epicKey)).slice(0, 5);
   const probes: HealthProbe[] = [];
   const today = ctx.now().toISOString().slice(0, 10);
   for (const bet of bets) {
