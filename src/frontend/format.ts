@@ -55,5 +55,5 @@ export function originLabel(origin: 'site' | 'backfill' | 'apache' | 'public'): 
 
 export function startLabel(precision: 'deployment' | 'flag_activation' | 'release_date' | null): string {
   if (precision === 'deployment') return 'production deployment';
-  return precision === 'flag_activation' ? 'feature flag switched on' : 'release date';
+  return precision === 'flag_activation' ? 'feature flag test started' : 'release date';
 }
