@@ -15,6 +15,11 @@ This file records what really happened on live sites. Times are UTC.
   raised bugs was wrong.
 - **History imported:** 55 of 55 real releases: 20 within guardrail, 7 raised bug reports, 28 can't tell.
 - **Agent tested:** 30 real answers, 29 passed. See `AGENT-EVAL.md`.
+- **Bet #1, measurement corrected on day 1.** The first visitors showed that a click made before the flag
+  answer arrives was not counted, and only for visitors without the new button. That would have favoured
+  the change. Clicks are now counted per visitor, and the page asks again when the flag answer fails. The
+  bet's target, window and design did not change. No click totals for either group had been looked at.
+- **First visitors:** about a dozen people in one room, on one Wi-Fi network.
 
 ## Local development events (not live)
 

@@ -246,14 +246,21 @@ ORDER BY day ASC`;
     // JSONExtractRaw handles both string variants ("test") and booleans (true/false).
     const variant = `replaceAll(JSONExtractRaw(properties, ${hogqlString(flagProp)}), '"', '')`;
     const exposedExpr = `(${variant} NOT IN ('', 'null', 'false', 'control') OR (${variant} = '' AND has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))})))`;
-    const query = `SELECT
-  if(${exposedExpr}, 'exposed', 'control') AS arm,
-  count(DISTINCT distinct_id) AS users,
-  count(DISTINCT if(event = ${hogqlString(event)}, distinct_id, NULL)) AS conversions
-FROM events
-WHERE timestamp >= toDateTime(${hogqlString(`${fromDay} 00:00:00`)})
-  AND timestamp < toDateTime(${hogqlString(`${toExclusive} 00:00:00`)})
-  AND (JSONHas(properties, ${hogqlString(flagProp)}) OR has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))}))
+    const hasFlag = `(${variant} NOT IN ('', 'null') OR has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))}))`;
+    // Each visitor is placed in a group first, then all of their events count. On a slow connection a
+    // visitor can click before the flag answer arrives; counting only events that already carry the
+    // flag would drop those clicks, and only for visitors without the change.
+    const query = `SELECT arm, count() AS users, countIf(converted) AS conversions
+FROM (
+  SELECT distinct_id,
+    if(countIf(${exposedExpr}) > 0, 'exposed', 'control') AS arm,
+    countIf(event = ${hogqlString(event)}) > 0 AS converted
+  FROM events
+  WHERE timestamp >= toDateTime(${hogqlString(`${fromDay} 00:00:00`)})
+    AND timestamp < toDateTime(${hogqlString(`${toExclusive} 00:00:00`)})
+  GROUP BY distinct_id
+  HAVING countIf(${hasFlag}) > 0
+)
 GROUP BY arm`;
     const rows = await this.hogql<{ arm: string; users: number | string; conversions: number | string }>(query);
     const exposed = { users: 0, conversions: 0 };
