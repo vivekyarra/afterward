@@ -240,12 +240,14 @@ export async function readFootprint(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'
     return rest;
   }
   let columns: Record<string, GraphNode[]>;
+  let partialErrors: string[] = [];
   try {
     const res = await ctx.graph.customQuery(CHANGE_FOOTPRINT_DOC, { queryKey, queryParams: { epicAri: await epicAriOf(ctx, epicKey) } });
     const parsed = parseCustomQuery(res);
     if (parsed.errors.length && !Object.keys(parsed.columns).length) {
       throw new Error(parsed.errors.join('; '));
     }
+    partialErrors = [...new Set(parsed.errors)];
     columns = parsed.columns;
   } catch (err) {
     const rest = await restFootprint(ctx, epicKey);
@@ -255,7 +257,9 @@ export async function readFootprint(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'
   const workItems = columns.workItems ?? [];
   if (!workItems.length) {
     const rest = await restFootprint(ctx, epicKey);
-    rest.degradedReason = 'Teamwork Graph Q1 returned no work items (the read scope may be missing or the graph is not linked yet); fell back to Jira REST data.';
+    const found = Object.entries(columns).map(([key, nodes]) => `${key} ${nodes.length}`).join(', ') || 'no columns';
+    const why = partialErrors.length ? partialErrors.slice(0, 3).join('; ') : 'the read scope may be missing or the graph is not linked yet';
+    rest.degradedReason = `Teamwork Graph Q1 returned no work items (${why}; received: ${found}); fell back to Jira REST data.`;
     return rest;
   }
 
