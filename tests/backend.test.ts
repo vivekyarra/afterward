@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS } from '../src/backend/settings';
 import { MemoryStore } from '../src/backend/storage/memory-store';
 import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/backend/bets';
 import { PostHogClient } from '../src/backend/posthog';
+import { publicReleaseKey } from '../src/backend/actions';
 import { measureBet } from '../src/backend/measure';
 import { measureHistoryRelease, type HistoryProvider, type HistoryRelease } from '../src/backend/backfill';
 import { buildLedger } from '../src/backend/views';
@@ -633,6 +634,14 @@ describe('agent actions', () => {
 
 
 
+
+describe('public release lookup', () => {
+  it('finds a release by its everyday name', () => {
+    expect(publicReleaseKey('JIRA SERVER 8.21.0')).toBe('pjd:JRASERVER@8.21.0');
+    expect(publicReleaseKey('Confluence Server 7.14')).toBe('pjd:CONFSERVER@7.14.0');
+    expect(publicReleaseKey('AFT-1')).toBeNull();
+  });
+});
 
 describe('PostHog flag bets', () => {
   const text = 'PostHog event: install_cta_clicked PostHog flag: install-cta-top Target: +56% Window: 6 days Planned visitors: 100 Planning baseline: 50%';

@@ -18,31 +18,35 @@ the question every product team asks after a release: *did that change anything,
 - **A Ledger of misses.** Real closed bets and real public release history, aggregate counts first,
   never only the hits.
 
-## What is built vs what needs a live site
+## Live since 16 December 2026
 
-This repository contains a complete, type-checked, unit-tested implementation. It has **not been
-deployed to a production Atlassian site from this workspace**, and no live data below is invented.
-
-| Area | State |
+| What | Where |
 |---|---|
-| Deterministic engine (`engine/`) | Built, 45 tests |
-| Backend, storage, resolvers, queue handlers | Built, 25 tests |
-| Three UI surfaces (issue panel, project page Ledger, admin settings) | Built, `vite build` |
-| Rovo agent prompt + 5 read-only actions | Built; assignability/scope names need a real site |
-| Two graph connectors (outcome reports, PostHog flags) | Built; icon hosting + object schema need a real site |
-| Public backtest over real Jira history | Built and run: 55 real releases in `docs/backtest/` |
-| Agent eval harness | Built; **0/30 real scenarios recorded** — exits 1 until they exist |
-| Forge deployment, real releases, design-partner data | **Not done here**; requires your Atlassian account |
-| Exact Teamwork Graph scope names, GraphQL document selection, PostHog HogQL endpoints, Forge SQL, Rovo assignability | **Unverified**; see `docs/VERIFICATIONS.md` |
+| App | Forge production, installed on a real Jira site |
+| Live bet #1 | [The landing page](https://vivekyarra.github.io/afterward-site/): does an install button at the top get more clicks? The bet was recorded before launch, and the window runs 16 to 21 December. |
+| Real history | 55 real Jira Server and Confluence Server releases imported on the live site: 20 within guardrail, 7 raised bug reports, 28 can't tell |
+| Agent test | 30 real answers from the live Rovo agent: 29 passed, and the one failure is published in [`eval/scenarios.json`](eval/scenarios.json) |
+
+What is not confirmed on a live site yet is listed in [`docs/VERIFICATIONS.md`](docs/VERIFICATIONS.md).
+
+## Install
+
+1. Open the install link and choose your Jira Cloud site. You need to be a site admin.
+   <!-- INSTALL_LINK -->
+2. Open any epic and expand **Afterward** in the details panel, then select **Draft a bet**.
+3. To see verdicts straight away, open **Jira settings > Apps > Manage apps > Afterward > Configure**
+   and select **Attach real public history**. It is read-only and you can delete it at any time.
+
+Built-in Jira metrics need no keys. PostHog is optional.
 
 ## Quick start (local)
 
 ```bash
 npm ci
-npm run verify        # tsc --noEmit + 77 unit tests
+npm run verify        # tsc --noEmit + unit tests
 npm run build:ui      # writes static/hello-world/build
 npm run backtest      # real bundled Public Jira Dataset -> docs/backtest/
-npm run eval          # honest state: exits 1 until 30 real scenarios are recorded
+npm run eval          # 30 real agent answers; exits 1 while any of them fails
 ```
 
 Requires Node 22+.
@@ -79,15 +83,13 @@ src/frontend/           Custom UI (React): IssuePanel, LedgerPanel, AdminPanel.
 All operational data lives in the host site's Forge installation (SQL for records, KVS for
 settings/secrets). There is no Afterward server.
 
-## Forge setup
+## Deploy your own copy
 
-1. `npm run build:ui` — builds `static/hello-world/build` (referenced by `manifest.yml`).
-2. `forge register` at the repo root, then put the printed id in `manifest.yml` (`app.id`).
-   It cannot be issued outside your Atlassian account.
-3. Host the two connector icons and replace the placeholder URLs in `manifest.yml`
-   (`static/icons/connector-light.svg` and `connector-dark.svg` are provided to host).
-4. `forge deploy` and `forge install` on a development site.
-5. Open **Jira settings → Apps → Afterward** to configure the metric source and margins.
+1. `npm ci && npm run build:ui`
+2. `forge register`, which writes your own `app.id` to `manifest.yml`.
+3. `forge deploy -e production`, then `forge install -e production`.
+
+On Windows, run Forge from PowerShell. In Git Bash the CLI deletes its saved login.
 
 ### Scopes (`manifest.yml`)
 
@@ -181,8 +183,7 @@ backtest in `docs/backtest/`.)
 - The full honest set is shown: aggregate counts first, misses included, no cherry-picking.
 - No stock price or revenue is ever shown next to a release, and no company endorses Afterward.
 
-A live Ledger cannot be published from this workspace because there is no deployed site. The real
-public backtest is in `docs/backtest/`.
+The full public backtest is in `docs/backtest/`.
 
 ## Real public history
 
@@ -220,9 +221,9 @@ admin explicitly starts an Apache import or runs `npm run backtest -- --apache S
 
 - [`docs/DATA-HANDLING.md`](docs/DATA-HANDLING.md) — what is read, stored, sent, retained and deleted (Marketplace answers)
 - [`docs/BACKTEST.md`](docs/BACKTEST.md) — public backtest method and the full published result
-- [`docs/AGENT-EVAL.md`](docs/AGENT-EVAL.md) — 30-real-scenario eval recording procedure
+- [`docs/AGENT-EVAL.md`](docs/AGENT-EVAL.md) — how the 30 real agent answers were captured and scored
 - [`docs/VERIFICATIONS.md`](docs/VERIFICATIONS.md) — verified vs unverified live assumptions
-- [`docs/LIVE-LOG.md`](docs/LIVE-LOG.md) — deployment and live-run log (empty until a site exists)
+- [`docs/LIVE-LOG.md`](docs/LIVE-LOG.md) — deployment and live-run log
 - [`docs/PRODUCT-CHECKLIST.md`](docs/PRODUCT-CHECKLIST.md) — spec section → code/test traceability
 - [`docs/graph-patterns-for-outcome-attribution.md`](docs/graph-patterns-for-outcome-attribution.md) — graph patterns and fallback rules
 - [`docs/connectors/`](docs/connectors/) — connector sync, permissions, deletion
@@ -230,14 +231,9 @@ admin explicitly starts an Apache import or runs `npm run backtest -- --apache S
 
 ## Tests
 
-`npm run verify` runs TypeScript and 77 tests:
+`npm run verify` runs TypeScript and the engine, backend and eval-harness tests.
 
-- 45 engine tests: statistics, counterfactual, verdicts, guardrail mode, grade, measurability,
-  confounders, cohort checks, property tests.
-- 25 backend tests: draft/measure/backfill/public-dataset/import with `MemoryStore` and fakes.
-- 7 eval-harness tests: schema validation, provenance refusal, scoring.
-
-CI (`.github/workflows/ci.yml`) runs typecheck, tests, UI build, the honest eval state, the public
+CI (`.github/workflows/ci.yml`) runs typecheck, tests, UI build, the agent eval, the public
 backtest, and uploads the generated Ledger as an artifact.
 
 ## License and attribution

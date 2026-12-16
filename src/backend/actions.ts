@@ -335,8 +335,19 @@ async function resolveBet(ctx: Pick<Ctx, 'store'>, input: { betId?: string; epic
     if (byId) return byId;
   }
   const epicKey = (input.epicKey ?? '').trim().toUpperCase();
-  if (epicKey) return (await ctx.store.findBetByEpic(epicKey)) ?? null;
-  return null;
+  if (!epicKey) return null;
+  const direct = await ctx.store.findBetByEpic(epicKey);
+  if (direct) return direct;
+  const release = publicReleaseKey(epicKey);
+  return release ? ((await ctx.store.findBetByEpic(release)) ?? null) : null;
+}
+
+/** "Jira Server 8.21.0" or "CONFSERVER 7.14.0" -> the key of that imported public release. */
+export function publicReleaseKey(text: string): string | null {
+  const version = text.match(/\b\d+\.\d+(?:\.\d+)?\b/)?.[0];
+  if (!version) return null;
+  const project = /\bCONF(?:SERVER|LUENCE)/i.test(text) ? 'CONFSERVER' : /\bJ(?:RASERVER|IRA)/i.test(text) ? 'JRASERVER' : null;
+  return project ? `pjd:${project}@${version.split('.').length === 2 ? `${version}.0` : version}` : null;
 }
 
 /** Action `get_verdict`: structured verdict straight from storage. Never recomputes or guesses. */

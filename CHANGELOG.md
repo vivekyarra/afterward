@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.0.0 — development build (not yet deployed)
+## 1.1.0 — 16 December 2026, first live release
+
+- Live on Forge production. Fixes everything that only showed up on a real Jira site; see
+  `docs/LIVE-LOG.md`.
+- Flag bets work on a new site with no history: the two groups are compared directly, and the check
+  before launch uses planned visitors.
+- Epics can state the bet's terms: flag, target, window, planned visitors and planning baseline.
+- The agent finds public releases by their everyday name, such as "Jira Server 8.21.0".
+- Releases that raised bug reports, or stayed within the guardrail, get a fitting next step.
+- 30 real agent answers recorded and scored.
+
+## 1.0.0 — development build
 
 Initial implementation against the locked spec.
 
