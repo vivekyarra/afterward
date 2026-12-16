@@ -319,7 +319,7 @@ export function LedgerPanel({ projectKey, siteUrl }: Props) {
                         <td>
                           <span className={`aw-badge aw-badge-${row.badge.tone}`}>{row.badge.label}</span>
                           {b.status === 'measuring' && row.daysOpen !== null && (
-                            <div className="aw-muted aw-small">Window opened {row.daysOpen} day(s) ago</div>
+                            <div className="aw-muted aw-small">{row.daysOpen === 0 ? 'Window opened today' : `Window opened ${row.daysOpen} day${row.daysOpen === 1 ? '' : 's'} ago`}</div>
                           )}
                         </td>
                         <td>

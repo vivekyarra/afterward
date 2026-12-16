@@ -9,6 +9,10 @@ app:
     name: nodejs24.x
 
 modules:
+  sql:
+    - key: main
+      engine: mysql
+
   jira:issueContext:
     - key: afterward-issue-context
       resource: main
