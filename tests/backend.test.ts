@@ -664,6 +664,8 @@ describe('PostHog flag bets', () => {
     const res = await client.cohort('install-cta-top', 'install_cta_clicked', '2026-12-16', '2026-12-21');
     expect(query).toContain("NOT IN ('', 'null', 'false', 'control')");
     expect(res.control).toEqual({ users: 51, conversions: 20 });
+    // Visitors are grouped before conversions are counted, so a click made before the flag loads still counts.
+    expect(query).toMatch(/GROUP BY distinct_id\s+HAVING/);
   });
 });
 
@@ -734,7 +736,7 @@ describe('flag bet from draft to verdict', () => {
       if (url.includes('/activity/')) return json({ results: activity });
       if (url.includes('/feature_flags/')) return json({ results: [{ id: 7, key: 'install-cta-top', active: true, created_at: '2026-12-15T19:43:16Z' }], next: null });
       const query = String(JSON.parse(init?.body ?? '{}').query?.query ?? '');
-      return query.includes('AS arm') ? json({ columns: ['arm', 'users', 'conversions'], results: arms }) : json({ columns: ['day', 'value'], results: [] });
+      return query.includes('GROUP BY arm') ? json({ columns: ['arm', 'users', 'conversions'], results: arms }) : json({ columns: ['day', 'value'], results: [] });
     }) as unknown as typeof fetch);
   }
 
