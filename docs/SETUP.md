@@ -52,3 +52,9 @@ They live only in the Forge CLI login and in the app's settings (Forge KVS secre
   - Exclude `1000.x.0` versions (internal build numbers, dozens per week).
   - Most windows contain 1-4 other dated releases (patch releases) -> real confounders for the "Can't tell" path; some have 0.
 - Honesty note: we don't know what Atlassian intended each release to do, so backfill on this data must not invent Hit/Miss bets. Report observed change in bug inflow, or judge against a stated default quality guardrail ("a release should not raise bug inflow by more than X%").
+
+## Live since 2026-12-16
+- Forge app id: 75e2c0ea-b396-4980-aab8-edfb67e6e2b5, Developer Space "Afterward". Production 2.0.0 is installed on one-atlas-qzsr.atlassian.net.
+- Website: https://vivekyarra.github.io/afterward-site/ (deploys from `main` through GitHub Pages).
+- On Windows, run Forge commands from PowerShell. In Git Bash, the CLI picks up the wrong `whoami` and deletes its saved login.
+- If every Forge app panel in Jira is blank, check that `forge.cdn.prod.atlassian-dev.net` resolves. Some phone hotspots refuse that lookup; secure DNS in the browser fixes it.
