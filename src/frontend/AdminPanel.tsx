@@ -502,6 +502,12 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
           <button type="submit" className="aw-btn aw-btn-primary" disabled={!admin || busy !== null}>
             {busy === 'save' ? 'Saving…' : 'Save settings'}
           </button>
+          {error && (
+            <span className="aw-error" role="alert">
+              {error}
+            </span>
+          )}
+          {notice && <span role="status">{notice}</span>}
         </div>
       </form>
 

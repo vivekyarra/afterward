@@ -9,6 +9,7 @@ import { createForgeCtx } from '../backend/runtime';
 import {
   loadGraphHealthSnapshot,
   saveGraphHealthSnapshot,
+  loadSettings,
   saveSettings as saveSettingsToKvs,
   setPostHogApiKey,
   getPostHogApiKey,
@@ -274,11 +275,22 @@ resolver.define('saveSettings', async (req: Req<{ patch?: Record<string, unknown
       (patch as Record<string, unknown>)[key] = key === 'apacheProjectKey' ? clean.toUpperCase() : clean;
     }
   }
+  if (typeof raw.historyMargin === 'number' && raw.historyMargin >= 0.01 && raw.historyMargin <= 2) patch.historyMargin = raw.historyMargin;
+  let saved = await saveSettingsToKvs(patch);
   if (p.apiKey !== undefined && p.apiKey !== null) {
     // An empty string clears the stored key; undefined leaves it untouched.
-    await setPostHogApiKey(str(p.apiKey));
+    const key = str(p.apiKey);
+    try {
+      await setPostHogApiKey(key);
+      if (key && !(await getPostHogApiKey())) throw new Error('it could not be read back after saving');
+    } catch (err) {
+      // Only the reason is logged and shown, never the key.
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error('PostHog key was not stored:', reason);
+      throw new Error(`The other settings were saved, but the PostHog key was not: ${reason}`);
+    }
+    saved = await loadSettings();
   }
-  const saved = await saveSettingsToKvs(patch);
   await ctx.store.addAudit({ actor: ctx.actor, action: 'settings_saved', target: 'settings', at: ctx.now().toISOString(), detail: Object.keys(patch).join(', ') || (p.apiKey !== undefined ? 'posthog key' : 'no changes') });
   const state = await adminState(ctx, ctx.actor);
   return { ...state, settings: toPublicSettings(saved), siteUrl: req.context?.siteUrl ?? null };

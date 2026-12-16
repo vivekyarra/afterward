@@ -7,6 +7,7 @@ import { MemoryStore } from '../src/backend/storage/memory-store';
 import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/backend/bets';
 import { PostHogClient } from '../src/backend/posthog';
 import { publicReleaseKey } from '../src/backend/actions';
+import { refreshGraphHealth } from '../src/backend/graph/health';
 import { measureBet } from '../src/backend/measure';
 import { measureHistoryRelease, type HistoryProvider, type HistoryRelease } from '../src/backend/backfill';
 import { buildLedger } from '../src/backend/views';
@@ -660,5 +661,17 @@ describe('PostHog flag bets', () => {
     const res = await client.cohort('install-cta-top', 'install_cta_clicked', '2026-12-16', '2026-12-21');
     expect(query).toContain("NOT IN ('', 'null', 'false', 'control')");
     expect(res.control).toEqual({ users: 51, conversions: 20 });
+  });
+});
+
+describe('graph health', () => {
+  it('probes the site\'s own epics, not imported public releases', async () => {
+    const ctx = projectCtx();
+    const { bet } = await draftBet(ctx, EPIC);
+    for (let i = 0; i < 6; i++) {
+      await ctx.store.insertBet({ ...bet, id: `pjd:JRASERVER:${i}`, epicKey: `pjd:JRASERVER@8.${i}.0`, createdAt: '2026-12-16T00:00:00.000Z' });
+    }
+    const report = await refreshGraphHealth(ctx);
+    expect(report.probedEpics.map((p) => p.epicKey)).toEqual([EPIC]);
   });
 });
