@@ -76,7 +76,7 @@ const EDGE_META: Record<EdgeKey, { label: string; scopes: string[]; impact: stri
     },
   },
   components: {
-    label: 'Compass components',
+    label: 'Components (Compass or Jira)',
     scopes: ['read:graph:component:compass'],
     impact: 'Confounder sweep and owning-team routing fall back to Jira components.',
     action: {

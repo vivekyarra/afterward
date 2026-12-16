@@ -7,6 +7,7 @@ import { MemoryStore } from '../src/backend/storage/memory-store';
 import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/backend/bets';
 import { PostHogClient } from '../src/backend/posthog';
 import { publicReleaseKey } from '../src/backend/actions';
+import { REGISTERED_QUERY_KEYS, currentQueryKey } from '../src/backend/settings';
 import { refreshGraphHealth } from '../src/backend/graph/health';
 import { epicAriOf, readFootprint } from '../src/backend/graph/service';
 import { measureBet } from '../src/backend/measure';
@@ -710,5 +711,13 @@ describe('graph change footprint', () => {
     expect(f.commits).toBe(2);
     expect(f.goLivePrecision).toBe('deployment');
     expect(f.goLiveAt).toBe('2026-12-16T07:32:34.000Z');
+  });
+});
+
+describe('graph query keys', () => {
+  it('moves a saved retired key to the current query and keeps a custom one', () => {
+    expect(currentQueryKey('2c30ebf1-090f-4905-8c2e-ed0505842c06', REGISTERED_QUERY_KEYS.q1)).toBe(REGISTERED_QUERY_KEYS.q1);
+    expect(currentQueryKey('my-own-key', REGISTERED_QUERY_KEYS.q1)).toBe('my-own-key');
+    expect(currentQueryKey('', REGISTERED_QUERY_KEYS.q1)).toBe(REGISTERED_QUERY_KEYS.q1);
   });
 });
