@@ -4,7 +4,8 @@ import bundledJson from '../src/backend/data/public-jira-history.json';
 import type { Ctx, JiraGateway, JiraIssue, JiraProject, JiraVersionInfo } from '../src/backend/ports';
 import { DEFAULT_SETTINGS } from '../src/backend/settings';
 import { MemoryStore } from '../src/backend/storage/memory-store';
-import { draftBet, acceptBet, rejectBet, reviseBet } from '../src/backend/bets';
+import { draftBet, acceptBet, planDraft, rejectBet, reviseBet } from '../src/backend/bets';
+import { PostHogClient } from '../src/backend/posthog';
 import { measureBet } from '../src/backend/measure';
 import { measureHistoryRelease, type HistoryProvider, type HistoryRelease } from '../src/backend/backfill';
 import { buildLedger } from '../src/backend/views';
@@ -632,3 +633,23 @@ describe('agent actions', () => {
 
 
 
+
+describe('PostHog flag bets', () => {
+  const text = 'PostHog event: install_cta_clicked PostHog flag: install-cta-top Target: +56% Window: 6 days Planned visitors: 100 Planning baseline: 50%';
+
+  it('reads the flag and bet terms from the epic', () => {
+    const plan = planDraft({ summary: 'Install path', description: text, labels: [], components: ['Website'] });
+    expect(plan).toMatchObject({ event: 'install_cta_clicked', delta: 0.56, direction: 'increase', windowDays: 6, flag: { flagKey: 'install-cta-top', expectedUsers: 100, baselineRate: 0.5 } });
+  });
+
+  it("counts the 'control' variant as not exposed", async () => {
+    let query = '';
+    const client = new PostHogClient({ host: 'https://us.posthog.com', projectId: '1', apiKey: 'test' }, (async (_url: string, init: { body: string }) => {
+      query = JSON.parse(init.body).query.query;
+      return new Response(JSON.stringify({ columns: ['arm', 'users', 'conversions'], results: [['exposed', 50, 30], ['control', 51, 20]] }));
+    }) as unknown as typeof fetch);
+    const res = await client.cohort('install-cta-top', 'install_cta_clicked', '2026-12-16', '2026-12-21');
+    expect(query).toContain("NOT IN ('', 'null', 'false', 'control')");
+    expect(res.control).toEqual({ users: 51, conversions: 20 });
+  });
+});

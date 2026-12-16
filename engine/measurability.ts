@@ -1,4 +1,5 @@
 import type { SeriesPoint } from './types';
+import { COHORT_MIN_USERS_PER_ARM } from './cohort';
 import { baselineLength } from './model';
 import { mean, normalInv, sd } from './stats';
 
@@ -116,6 +117,55 @@ export function checkMeasurability(input: MeasurabilityInput): MeasurabilityResu
     weeklyAverage,
     smallestWindowDays,
     suggestedAlternative,
+    explanation,
+  };
+}
+
+export interface CohortMeasurabilityInput {
+  /** Planned unique users across both arms during the window. */
+  expectedUsers: number;
+  /** Planning assumption for the control arm's conversion rate, 0-1. */
+  baselineRate: number;
+  /** Target relative effect. */
+  delta: number;
+  windowDays: number;
+}
+
+/**
+ * Bet-time power check for a 50/50 flag bet. It compares arms, so it needs planned traffic and a
+ * planning conversion rate instead of baseline history. Same 90% interval and 80% power as above.
+ * MDE = (z0.95 + z0.80) x sqrt(2 p (1 - p) / n) / p, with n users per arm.
+ */
+export function checkCohortMeasurability(input: CohortMeasurabilityInput): MeasurabilityResult {
+  const { expectedUsers, baselineRate: p, delta, windowDays } = input;
+  if (!(delta > 0) || !Number.isFinite(delta)) throw new Error('delta must be a positive relative effect');
+  if (!(p > 0 && p < 1)) throw new Error('baselineRate must be between 0 and 1');
+  if (!(expectedUsers >= 2)) throw new Error('expectedUsers must be at least 2');
+  const perArm = Math.floor(expectedUsers / 2);
+  const spread = POWER_Z * Math.sqrt(2 * p * (1 - p));
+  const mde = spread / Math.sqrt(perArm) / p;
+  const reachable = p * (1 + delta) <= 1;
+  const enoughUsers = perArm >= COHORT_MIN_USERS_PER_ARM;
+  const measurable = reachable && enoughUsers && mde <= delta + 1e-12;
+  const needed = 2 * Math.max(COHORT_MIN_USERS_PER_ARM, Math.ceil((spread / (p * delta)) ** 2));
+  const asPct = (x: number) => `${(x * 100).toFixed(0)}%`;
+  const basis = `Planned as a 50/50 flag test with about ${expectedUsers} visitors and an assumed ${asPct(p)} rate without the change`;
+  const explanation = measurable
+    ? `${basis}: a ${asPct(delta)} move is detectable in ${windowDays} days (minimum detectable effect ${asPct(mde)}).`
+    : !reachable
+      ? `${basis}: a ${asPct(delta)} rise would need a rate above 100%. Choose a smaller target.`
+      : `${basis}: a ${asPct(delta)} move can't be detected (minimum detectable effect ${asPct(mde)}). It needs about ${needed} visitors, or a bolder change.`;
+  return {
+    measurable,
+    mde,
+    targetDelta: delta,
+    windowDays,
+    baselineDays: 0,
+    baselineMean: p,
+    baselineSd: Math.sqrt(p * (1 - p)),
+    weeklyAverage: (expectedUsers / windowDays) * 7,
+    smallestWindowDays: measurable ? windowDays : null,
+    suggestedAlternative: null,
     explanation,
   };
 }

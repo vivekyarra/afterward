@@ -2,7 +2,8 @@ import type { CohortResult, FlagCohortInput } from './types';
 import { chiSquare1Sf, normalCdf, normalInv } from './stats';
 
 export const DEFAULT_RATIO_ALPHA = 0.001;
-export const COHORT_MIN_USERS_PER_ARM = 100;
+/** Below this, the normal approximation behind the two-proportion test is not trustworthy. */
+export const COHORT_MIN_USERS_PER_ARM = 30;
 
 /**
  * §6.4 — flag cohort mode.
@@ -28,6 +29,15 @@ export function evaluateCohort(input: FlagCohortInput): CohortResult {
       brokenSplit: true,
       splitPValue,
       detail: `Sample-ratio check failed: ${exposed.users} exposed vs ${control.users} control users (expected ${split * 100}% / ${(1 - split) * 100}%).`,
+    };
+  }
+
+  if (Math.min(exposed.users, control.users) < COHORT_MIN_USERS_PER_ARM) {
+    return {
+      used: false,
+      brokenSplit: false,
+      splitPValue,
+      detail: `not enough visitors in the flag groups yet (${exposed.users} with the change, ${control.users} without; at least ${COHORT_MIN_USERS_PER_ARM} in each are needed).`,
     };
   }
 

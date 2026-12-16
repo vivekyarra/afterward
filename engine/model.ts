@@ -175,6 +175,11 @@ export interface SeriesFitInput {
   baselineDays?: number;
   points: readonly SeriesPoint[];
   controls?: readonly ControlSeries[];
+  /**
+   * Flag cohort bets compare arms, so a new site with no history is valid. The fit is then empty
+   * and the time-series effect is NaN instead of an error.
+   */
+  allowEmptyBaseline?: boolean;
 }
 
 /**
@@ -203,7 +208,18 @@ export function fitCounterfactual(input: SeriesFitInput): CounterfactualFit & { 
   const windowDaysArr = days.slice(baselineDays);
   const base = series.baseline;
   const baseMean = base.reduce((a, b) => a + b, 0) / baselineDays;
-  if (!(baseMean > 0)) throw new Error('Baseline mean must be positive to compute a relative effect');
+  if (!(baseMean > 0)) {
+    if (!input.allowEmptyBaseline) throw new Error('Baseline mean must be positive to compute a relative effect');
+    return {
+      method: 'interrupted_time_series',
+      weights: [],
+      fittedBaseline: base.map(() => 0),
+      fittedWindow: series.window.map(() => 0),
+      baselineMaPE: null,
+      controlsUsed: [],
+      series,
+    };
+  }
 
   const treatFactors = dowFactors(baseDays, base);
   const yDeseason = deseasonalize(baseDays, base, treatFactors);

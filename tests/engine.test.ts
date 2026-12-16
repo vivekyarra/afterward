@@ -4,6 +4,7 @@ import {
   BOOTSTRAP_REPLICATES,
   DEFAULT_ALPHA,
   addDays,
+  checkCohortMeasurability,
   checkMeasurability,
   chiSquare1Sf,
   computeGrade,
@@ -696,5 +697,40 @@ describe('history guardrail verdicts', () => {
   it('rejects an invalid window or margin', () => {
     expect(() => computeHistoryVerdict({ points: historySeries(10), goLiveDay: GO_LIVE, windowDays: 0 })).toThrow(/windowDays/);
     expect(() => computeHistoryVerdict({ points: historySeries(10), goLiveDay: GO_LIVE, windowDays: WINDOW_DAYS, margin: -0.1 })).toThrow(/margin/);
+  });
+});
+
+describe('flag cohort bets on a site with no history', () => {
+  it('accepts a bold target with about 100 planned visitors and refuses a timid one', () => {
+    const bold = checkCohortMeasurability({ expectedUsers: 100, baselineRate: 0.5, delta: 0.56, windowDays: 6 });
+    expect(bold.measurable).toBe(true);
+    const timid = checkCohortMeasurability({ expectedUsers: 100, baselineRate: 0.5, delta: 0.1, windowDays: 6 });
+    expect(timid.measurable).toBe(false);
+    expect(timid.explanation).toMatch(/visitors/);
+  });
+
+  it('refuses a target above a 100% rate', () => {
+    expect(checkCohortMeasurability({ expectedUsers: 1000, baselineRate: 0.6, delta: 0.8, windowDays: 6 }).measurable).toBe(false);
+  });
+
+  const verdictFor = (exposed: [number, number], control: [number, number]) => {
+    const go = '2026-12-16';
+    return computeVerdict({
+      bet: { id: 'b', metricId: 'posthog:x', kind: 'count', delta: 0.56, direction: 'increase', windowDays: 6, goLiveDay: go },
+      points: Array.from({ length: 34 }, (_, i) => ({ day: addDays(go, i - 28), value: i < 28 ? 0 : 5 })),
+      cohort: { metricKind: 'proportion', exposed: { users: exposed[0], conversions: exposed[1] }, control: { users: control[0], conversions: control[1] } },
+      goLivePrecision: 'release_date',
+      baselineDays: 28,
+    });
+  };
+
+  it('reaches a verdict from the arms even when the time series has no baseline', () => {
+    expect(verdictFor([55, 44], [52, 24]).verdict).toBe('Hit');
+  });
+
+  it("says Can't tell, with the visitor counts, when the groups are too small", () => {
+    const r = verdictFor([12, 9], [11, 3]);
+    expect(r.verdict).toBe("Can't tell");
+    expect(r.explanation).toContain('12 with the change');
   });
 });

@@ -56,6 +56,7 @@ export function computeVerdict(input: MeasurementInput): VerdictResult {
     baselineDays: input.baselineDays,
     points: input.points,
     controls: input.controls,
+    allowEmptyBaseline: input.cohort !== undefined,
   });
   const { series } = est.fit;
   const controlsUsed = est.controlsUsed;
@@ -78,8 +79,9 @@ export function computeVerdict(input: MeasurementInput): VerdictResult {
   const breached = guardrails.find((g) => g.breached) ?? null;
 
   const expectedEvents = bet.kind === 'count' ? est.counterfactualTotal : null;
-  const lowVolume = expectedEvents !== null && expectedEvents < LOW_VOLUME_EVENTS;
-  const insufficientVolume = expectedEvents !== null && expectedEvents < INSUFFICIENT_VOLUME_EVENTS;
+  // In cohort mode the sample size is the number of users per arm, checked in evaluateCohort.
+  const lowVolume = !cohort.used && expectedEvents !== null && expectedEvents < LOW_VOLUME_EVENTS;
+  const insufficientVolume = !cohort.used && expectedEvents !== null && expectedEvents < INSUFFICIENT_VOLUME_EVENTS;
   const direction = directionSign(bet.direction);
   const delta = bet.delta;
 
@@ -188,7 +190,7 @@ export function computeVerdict(input: MeasurementInput): VerdictResult {
     } else {
       explanation = `Miss: ${metricName} moved ${moved} (90% interval ${ci}) against a ${targetText} target over ${bet.windowDays} days. The change did not produce the result we bet on; you learned this doesn't move ${metricName} here. `;
     }
-    explanation += `Method: ${methodText} over a ${est.baselineDays}-day baseline. `;
+    explanation += cohort.used ? `Method: ${methodText}. ` : `Method: ${methodText} over a ${est.baselineDays}-day baseline. `;
     if (cohort.used && highConfounders.length > 0) {
       explanation += `Flag cohort mode makes this robust to ${highConfounders.map((c) => c.title).join(' and ')}. `;
     }

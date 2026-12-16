@@ -218,13 +218,15 @@ ORDER BY day ASC`;
 
   /**
    * Flag cohorts (F7): distinct users exposed to the flag vs not exposed, and how many of each
-   * converted on the bet's event. Exposed = `$feature/<flag>` is set to anything other than
-   * '' or 'false', or `$active_feature_flags` includes the key.
+   * converted on the bet's event. Exposed = `$feature/<flag>` is any variant other than
+   * 'control' or 'false'. Only when that property is missing does `$active_feature_flags` decide.
    */
   async cohort(flagKey: string, event: string, fromDay: string, toDay: string): Promise<PostHogCohortResult> {
     const toExclusive = addDays(toDay, 1);
     const flagProp = `$feature/${flagKey}`;
-    const exposedExpr = `(JSONExtractString(properties, ${hogqlString(flagProp)}) NOT IN ('', 'false') OR has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))}))`;
+    // JSONExtractRaw handles both string variants ("test") and booleans (true/false).
+    const variant = `replaceAll(JSONExtractRaw(properties, ${hogqlString(flagProp)}), '"', '')`;
+    const exposedExpr = `(${variant} NOT IN ('', 'null', 'false', 'control') OR (${variant} = '' AND has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))})))`;
     const query = `SELECT
   if(${exposedExpr}, 'exposed', 'control') AS arm,
   count(DISTINCT distinct_id) AS users,
@@ -232,7 +234,7 @@ ORDER BY day ASC`;
 FROM events
 WHERE timestamp >= toDateTime(${hogqlString(`${fromDay} 00:00:00`)})
   AND timestamp < toDateTime(${hogqlString(`${toExclusive} 00:00:00`)})
-  AND (JSONHas(properties, ${hogqlString(flagProp)}) OR JSONHas(properties, '$active_feature_flags'))
+  AND (JSONHas(properties, ${hogqlString(flagProp)}) OR has(JSONExtractArrayRaw(properties, '$active_feature_flags'), ${hogqlString(JSON.stringify(flagKey))}))
 GROUP BY arm`;
     const rows = await this.hogql<{ arm: string; users: number | string; conversions: number | string }>(query);
     const exposed = { users: 0, conversions: 0 };
