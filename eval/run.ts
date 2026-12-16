@@ -14,6 +14,7 @@
  *
  * See docs/AGENT-EVAL.md for the recording procedure.
  */
+import { publicHistoryLookup, scoreAgentAnswer, type AgentLookup, type AgentScenarioBody } from './agent';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -69,7 +70,14 @@ export interface VerdictScenario extends ScenarioBase {
   expected: { verdict: string; grade: string; effectApprox: number | null; effectTolerance?: number };
 }
 
-export type EvalScenario = DraftScenario | MeasurabilityScenario | VerdictScenario;
+/** A real answer from the live Rovo agent. `results` is filled in by the runner, never by hand. */
+export interface AgentScenario extends ScenarioBase, AgentScenarioBody {
+  kind: 'agent';
+  prompt: string;
+  results?: unknown[];
+}
+
+export type EvalScenario = DraftScenario | MeasurabilityScenario | VerdictScenario | AgentScenario;
 
 export interface ScenarioResult {
   id: string;
@@ -233,6 +241,26 @@ export function parseScenarios(raw: unknown): { scenarios: EvalScenario[]; probl
       return;
     }
 
+    if (entry.kind === 'agent') {
+      const expected = isRecord(entry.expected) ? entry.expected : {};
+      const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+      if (typeof entry.answer !== 'string' || !entry.answer.trim()) {
+        problems.push(`${where} (${id}): agent needs the captured answer`);
+        return;
+      }
+      scenarios.push({
+        id,
+        kind: 'agent',
+        prompt: String(entry.prompt ?? ''),
+        provenance,
+        answer: entry.answer,
+        lookups: (Array.isArray(entry.lookups) ? entry.lookups : []) as AgentLookup[],
+        record: typeof entry.record === 'string' ? entry.record : '',
+        expected: { includes: strings(expected.includes), excludes: strings(expected.excludes) },
+      });
+      return;
+    }
+
     problems.push(`${where} (${id || 'no id'}): unknown kind ${String(entry.kind)}`);
   });
 
@@ -284,6 +312,12 @@ export function scoreScenario(scenario: EvalScenario): ScenarioResult {
       return { id: scenario.id, kind: scenario.kind, ok: mismatches.length === 0, detail: mismatches.length ? mismatches.join('; ') : result.explanation };
     }
 
+    if (scenario.kind === 'agent') {
+      if (scenario.lookups.length !== (scenario.results?.length ?? 0)) return { id: scenario.id, kind: scenario.kind, ok: false, detail: 'recorded results were not loaded' };
+      const found = scoreAgentAnswer(scenario, scenario.results ?? []);
+      return { id: scenario.id, kind: scenario.kind, ok: found.length === 0, detail: found.length ? found.join('; ') : 'every number matches the record' };
+    }
+
     const result = computeVerdict(scenario.input);
     const mismatches: string[] = [];
     if (result.verdict !== scenario.expected.verdict) mismatches.push(`verdict ${result.verdict} != ${scenario.expected.verdict}`);
@@ -300,8 +334,16 @@ export function scoreScenario(scenario: EvalScenario): ScenarioResult {
   }
 }
 
-export function evaluate(raw: unknown): EvalReport {
-  const { scenarios, problems } = parseScenarios(raw);
+/** Rebuild the recorded results that each agent answer is checked against. */
+export async function loadAgentResults(scenarios: EvalScenario[]): Promise<void> {
+  const agents = scenarios.filter((s): s is AgentScenario => s.kind === 'agent' && s.lookups.length > 0);
+  if (!agents.length) return;
+  const lookup = await publicHistoryLookup();
+  for (const s of agents) s.results = await Promise.all(s.lookups.map(lookup));
+}
+
+export function evaluate(raw: unknown, parsed = parseScenarios(raw)): EvalReport {
+  const { scenarios, problems } = parsed;
   const results = scenarios.map(scoreScenario);
   const passed = results.filter((r) => r.ok).length;
   return {
@@ -319,7 +361,9 @@ async function main(): Promise<void> {
   const fileArg = argv.indexOf('--file');
   const file = fileArg >= 0 && argv[fileArg + 1] ? argv[fileArg + 1]! : path.join('eval', 'scenarios.json');
   const raw = JSON.parse(await readFile(file, 'utf8')) as unknown;
-  const report = evaluate(raw);
+  const parsed = parseScenarios(raw);
+  await loadAgentResults(parsed.scenarios);
+  const report = evaluate(raw, parsed);
 
   if (argv.includes('--list')) {
     console.log(`${report.total} scenario(s) recorded in ${file}; ${report.missing} still needed.`);

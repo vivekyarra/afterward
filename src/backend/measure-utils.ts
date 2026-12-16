@@ -149,6 +149,8 @@ export type NextStepKind =
   | 'double_down'
   | 'fix_split'
   | 'separate_next_time'
+  | 'review_regression'
+  | 'no_action'
   | 'extend_measurement';
 
 export interface NextStepProposal {
@@ -165,6 +167,28 @@ export interface NextStepProposal {
 /** Deterministic next-step proposal (F10). Never executes without a human approving it. */
 export function proposalForVerdict(bet: BetRecord, result: VerdictResult): NextStepProposal {
   const metric = result.headline;
+  // Past releases nobody bet on: the only question is whether bug reports rose past the guardrail.
+  if (result.verdict === 'Raised bug reports' || result.verdict === 'Within guardrail') {
+    const readOnly = bet.id.startsWith('pjd:') || bet.id.startsWith('apache:');
+    const approvalLabel = readOnly ? 'None: this is read-only public history' : 'Approve: post the release review note to the epic';
+    return result.verdict === 'Raised bug reports'
+      ? {
+          kind: 'review_regression',
+          title: 'Review what this release broke',
+          detail: `${metric}. Bug reports rose past the guardrail. Go through the bugs opened during the window, find what they have in common, and bet on fewer bug reports for the next release.`,
+          approvalLabel,
+          executes: !readOnly,
+          requiresHumanApproval: true,
+        }
+      : {
+          kind: 'no_action',
+          title: 'No follow-up needed',
+          detail: `${metric}. Bug reports stayed inside the guardrail, so this release needs no follow-up.`,
+          approvalLabel,
+          executes: !readOnly,
+          requiresHumanApproval: true,
+        };
+  }
   if (result.verdict === 'Harm') {
     const breached = result.guardrails.find((g) => g.breached);
     const guard = breached ? `${breached.name} moved ${pct(breached.worseningEffect, 1)} past its ${Math.round(breached.margin * 100)}% margin` : 'a guardrail was breached';

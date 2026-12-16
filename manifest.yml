@@ -45,10 +45,10 @@ modules:
       icon: resource:agent-resource;icon.svg
       prompt: resource:agent-resource;agent-prompt.md
       conversationStarters:
-        - Draft a bet for ENG-123
-        - Did the last release work?
-        - What happened last time we changed onboarding?
-        - What should we do next for ENG-123?
+        - Did this epic work?
+        - Can we measure a 20% change on this epic?
+        - Did Confluence Server 7.14.0 raise bug reports?
+        - What should we do next for this epic?
       actions:
         - draft-bet
         - check-measurability
@@ -116,7 +116,7 @@ modules:
           title: Epic key
           type: string
           required: false
-          description: Jira issue key of the epic (for example ENG-123).
+          description: Epic key (ENG-123), or an imported public release such as Jira Server 8.21.0.
         betId:
           title: Bet id
           type: string
@@ -161,7 +161,7 @@ modules:
           title: Epic key
           type: string
           required: false
-          description: Jira issue key of the epic (for example ENG-123).
+          description: Epic key (ENG-123), or an imported public release such as Jira Server 8.21.0.
         betId:
           title: Bet id
           type: string

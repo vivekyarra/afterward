@@ -27,7 +27,19 @@ below is inferred from documentation and presented as tested.
   overlapping feature releases, 10 December windows; 55 unique releases measured after removing one
   duplicate version id pair.
 
-## Not verified — requires a real site or credentials
+## Verified on the live site, 16 December 2026
+
+| Assumption | Result |
+|---|---|
+| Forge SQL | Works once the `sql` module is declared. Forge SQL rejects a bound `LIMIT`. |
+| Version-released event | Works: releasing *Website 1.0* moved AFT-1 to "Measuring, day 1/6" without a manual step |
+| Background queue | Works: 55 releases imported in under 30 seconds |
+| Rovo agent and actions | Works in Rovo Chat. Assigning Jira work to the agent was not tried. |
+| PostHog flag delivery | Works: the live flag hands out both variants |
+| Connector icons | Both URLs load |
+| Compass | Not available on this site, so the Compass path is untested |
+
+## Not verified yet
 
 These are implemented against the documented APIs but could not be exercised here. They are listed
 so a reviewer does not assume they were tested.
@@ -40,19 +52,15 @@ so a reviewer does not assume they were tested.
 | Persisted-query keys | settings | Keys are tenant-specific and cannot be issued offline | Paste returned keys into admin settings |
 | PostHog HogQL query endpoint and response shape | `src/backend/posthog.ts` | Endpoint/version or column names may differ | Configure a real PostHog project and fetch one metric |
 | PostHog flag-activity endpoint | C2 connector | Flag activity may need a different endpoint or be unavailable | Connect a project with real flags |
-| Forge SQL availability/shape (`storage:app`) | `src/backend/storage/sql-store.ts` | Environment-specific SQL surface | Deploy and open the Ledger on a dev site |
-| `avi:jira:released:version` event name and payload | version trigger | Event may be named differently or carry a different version shape | Release a version on a dev site and inspect the log |
 | Rovo agent assignability and action input schemas | `manifest.yml` `rovo:agent` | Agent may need different action registration | Ask Rovo to run a draft action on the site |
 | C1 `atlassian:document` object schema and permissions payload | `src/backend/connectors/outcome-reports.ts` | Connector schema version may reject fields | Connect the connector and sync one verdict |
 | C2 `atlassian:feature-flag` object schema | `src/backend/connectors/posthog-flags.ts` | Same as above | Connect C2 and sync one flag |
 | Goal read/write-back through the graph | `who_cares.cypher`, graph parse | Goals may not be exposed or may be read-only | Query a real epic that contributes to a goal |
-| Connector icon hosting | `manifest.yml` placeholders | Icons must be publicly reachable URLs | Host `static/icons/*.svg` and replace the URLs |
-| `app.id` | `manifest.yml` placeholder | Cannot be issued outside the Atlassian account | `forge register` |
 | Rovo agent prose grounding | agent prompt + eval | The eval verifies the numbers/paths, not the agent's sentence-level wording | Capture 30 real Rovo interactions in the eval |
 
 ## Deliberately not claimed
 
-- No production deployment, install, release, or design-partner data was produced here.
+- No design-partner or customer use.
 - No live Ledger is published; the only published Ledger is the real public backtest.
 - No Minecraft fallback data is shipped; it is a code path only.
 - No stock price, revenue, or commercial outcome is used anywhere.

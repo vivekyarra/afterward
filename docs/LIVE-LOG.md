@@ -1,8 +1,20 @@
 # Live log
 
-This file records live deployment and measurement events on real sites. It is intentionally empty of
-live runs: **Afterward has not been deployed to a production site from this workspace.** Nothing
-below is a fabricated deployment, release or measurement.
+This file records what really happened on live sites. Times are UTC.
+
+## 2026-12-16
+
+- **Deployed to Forge production** and installed on `one-atlas-qzsr.atlassian.net`.
+- **Website released:** https://vivekyarra.github.io/afterward-site/
+- **Bet #1 recorded, then launched.** Epic AFT-1: the install button at the top raises install clicks
+  by 80%. It was accepted in the app before the PostHog flag `install-cta-top` was turned on, and the
+  release *Website 1.0* was recorded in Jira. The window runs from 16 to 21 December.
+- **Faults found by running it for real, and fixed the same day:** the Forge SQL module was not
+  declared, so every screen failed; the settings page did not recognise itself; one query used a
+  bound `LIMIT`; the flag's control group was counted as exposed; the next step for a release that
+  raised bugs was wrong.
+- **History imported:** 55 of 55 real releases: 20 within guardrail, 7 raised bug reports, 28 can't tell.
+- **Agent tested:** 30 real answers, 29 passed. See `AGENT-EVAL.md`.
 
 ## Local development events (not live)
 
