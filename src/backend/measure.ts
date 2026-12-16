@@ -213,7 +213,7 @@ export async function measureBet(ctx: Ctx, betId: string): Promise<MeasureOutcom
   const nowDate = ctx.now();
   const now = nowDate.toISOString();
   const todayDay = now.slice(0, 10);
-  const footprint = await readFootprint(ctx, bet.epicKey);
+  const footprint = await withFlagStart(ctx, bet, await readFootprint(ctx, bet.epicKey));
   if (!footprint.goLiveAt || !footprint.goLivePrecision) {
     return { state: 'waiting', bet, reason: footprint.goLiveNote || 'No production deployment or release date has been found yet.' };
   }
@@ -337,10 +337,16 @@ export async function measureBet(ctx: Ctx, betId: string): Promise<MeasureOutcom
   }
 
   // §4.4 — every graph read has a REST fallback; using it lowers the grade and shows why.
+  // A flag test compares two groups of visitors from a known start time. Graph reads are not an input
+  // to that result, so a graph fallback is noted but does not lower its confidence.
+  const graphIsInput = !(result.cohort.used && result.goLivePrecision === 'flag_activation');
+  const graphReasons: string[] = [];
   const degradationReasons: string[] = [];
-  if (footprint.degraded && footprint.degradedReason) degradationReasons.push(footprint.degradedReason);
-  if (confounders.degraded && confounders.degradedReason) degradationReasons.push(confounders.degradedReason);
-  if (whoCares.degraded && whoCares.degradedReason) degradationReasons.push(whoCares.degradedReason);
+  if (footprint.degraded && footprint.degradedReason) graphReasons.push(footprint.degradedReason);
+  if (confounders.degraded && confounders.degradedReason) graphReasons.push(confounders.degradedReason);
+  if (whoCares.degraded && whoCares.degradedReason) graphReasons.push(whoCares.degradedReason);
+  if (graphIsInput) degradationReasons.push(...graphReasons);
+  else notes.push(...graphReasons);
   if (cohortWarning) degradationReasons.push(cohortWarning);
   for (const w of guard.warnings) degradationReasons.push(w);
   if (degradationReasons.length) {
@@ -433,13 +439,30 @@ export async function measureBet(ctx: Ctx, betId: string): Promise<MeasureOutcom
   return { state: 'closed', bet: closedBet, verdict: vRecord, notes };
 }
 
+/**
+ * For a flag bet, visitors start seeing the change when the flag is switched on, so that moment is the
+ * true start. The release must have happened too: without one, the footprint is returned unchanged.
+ */
+export async function withFlagStart(ctx: Pick<Ctx, 'posthog'>, bet: BetRecord, footprint: ChangeFootprint): Promise<ChangeFootprint> {
+  if (!bet.flagKey || !ctx.posthog || !footprint.goLiveAt) return footprint;
+  const at = await ctx.posthog.flagActivatedAt(bet.flagKey).catch(() => null);
+  if (!at) return footprint;
+  return {
+    ...footprint,
+    goLiveAt: at,
+    goLivePrecision: 'flag_activation',
+    goLiveSource: 'PostHog flag switched on',
+    goLiveNote: `The window starts when the PostHog flag "${bet.flagKey}" was switched on.`,
+  };
+}
+
 function windowDaysOf(bet: BetRecord): number {
   return bet.windowDays;
 }
 
 /** Resolve whether an accepted/measuring bet should open its window based on real go-live data. */
-export async function goLivePreview(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings'>, bet: BetRecord): Promise<{ goLiveAt: string | null; precision: 'deployment' | 'release_date' | null; note: string }> {
-  const fp = await readFootprint(ctx, bet.epicKey);
+export async function goLivePreview(ctx: Pick<Ctx, 'graph' | 'jira' | 'settings' | 'posthog'>, bet: BetRecord): Promise<{ goLiveAt: string | null; precision: 'deployment' | 'flag_activation' | 'release_date' | null; note: string }> {
+  const fp = await withFlagStart(ctx, bet, await readFootprint(ctx, bet.epicKey));
   return { goLiveAt: fp.goLiveAt, precision: fp.goLivePrecision, note: fp.goLiveNote };
 }
 

@@ -175,6 +175,25 @@ export class PostHogClient {
     }
   }
 
+  /**
+   * When the flag was switched on for real visitors: the most recent change from off to on, or its
+   * creation if it was created on. Null when the flag is off or the history cannot show it.
+   */
+  async flagActivatedAt(flagKey: string): Promise<string | null> {
+    const flag = (await this.listFlags()).find((f) => f.key === flagKey);
+    if (!flag?.active) return null;
+    const activity = await this.flagActivity(flag.id);
+    const turnedOn = activity
+      .filter((a) => Array.isArray(a.detail.changes) && (a.detail.changes as Record<string, unknown>[]).some((c) => c?.field === 'active' && c.after === true))
+      .map((a) => Date.parse(a.at))
+      .filter((ms) => Number.isFinite(ms))
+      .sort((a, b) => b - a)[0];
+    if (turnedOn !== undefined) return new Date(turnedOn).toISOString();
+    const turnedOff = activity.some((a) => Array.isArray(a.detail.changes) && (a.detail.changes as Record<string, unknown>[]).some((c) => c?.field === 'active'));
+    const created = Date.parse(flag.createdAt);
+    return activity.length && !turnedOff && Number.isFinite(created) ? new Date(created).toISOString() : null;
+  }
+
   /** Execute a HogQL query via /query/. */
   async hogql<T = Record<string, unknown>>(query: string): Promise<T[]> {
     const res = await this.request<{ results?: unknown[][]; columns?: string[] }>('POST', this.projectPath('/query/'), {

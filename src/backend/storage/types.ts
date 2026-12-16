@@ -31,7 +31,7 @@ export interface BetRecord {
   refusal: string | null;
   measurability: Record<string, unknown> | null;
   goLiveAt: string | null;
-  goLivePrecision: 'deployment' | 'release_date' | null;
+  goLivePrecision: 'deployment' | 'flag_activation' | 'release_date' | null;
   goLiveSource: string | null;
   baselineFrom: string | null;
   windowFrom: string | null;
@@ -60,7 +60,7 @@ export interface VerdictRecord {
 export interface MeasurementRecord {
   betId: string;
   goLiveAt: string;
-  goLivePrecision: 'deployment' | 'release_date';
+  goLivePrecision: 'deployment' | 'flag_activation' | 'release_date';
   baselineFrom: string;
   windowTo: string;
   method: string;

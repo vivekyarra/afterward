@@ -161,7 +161,7 @@ export interface VerdictView {
   explanation: string;
   recordedAt: string;
   goLiveAt: string;
-  goLivePrecision: 'deployment' | 'release_date';
+  goLivePrecision: 'deployment' | 'flag_activation' | 'release_date';
   baselineFrom: string;
   baselineTo: string;
   windowFrom: string;
@@ -307,7 +307,7 @@ export function precedentView(p: Precedent): PrecedentView {
 
 export interface GoLiveView {
   at: string | null;
-  precision: 'deployment' | 'release_date' | null;
+  precision: 'deployment' | 'flag_activation' | 'release_date' | null;
   source: string | null;
   note: string;
   degraded: boolean;
