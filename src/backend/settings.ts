@@ -2,10 +2,17 @@ import type { AppSettings } from './ports';
 
 /** Keys of the queries in graph/queries/, registered to this app. They are ids, not secrets. */
 export const REGISTERED_QUERY_KEYS = {
-  q1: '2c30ebf1-090f-4905-8c2e-ed0505842c06',
-  q2: '00f30375-13ac-43f3-b6cd-a9bfe31093f9',
+  q1: '893a0da7-e330-4f69-b9f8-5e55980d0244',
+  q2: '8c37c49e-0fdf-4686-b439-f1269e7cdde1',
   q3: 'cccd9b37-8557-4ae2-80ed-f3af0b663a57',
 };
+
+/** Earlier versions of our own queries. A site that saved one of these moves to the current version. */
+const RETIRED_QUERY_KEYS = new Set(['2c30ebf1-090f-4905-8c2e-ed0505842c06', '00f30375-13ac-43f3-b6cd-a9bfe31093f9']);
+
+export function currentQueryKey(saved: string | undefined, current: string): string {
+  return saved && !RETIRED_QUERY_KEYS.has(saved) ? saved : current;
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
   posthogHost: 'https://us.posthog.com',
@@ -60,9 +67,9 @@ export async function loadSettings(): Promise<AppSettings> {
     ...DEFAULT_SETTINGS,
     ...saved,
     queryKeys: {
-      q1: saved.queryKeys?.q1 || REGISTERED_QUERY_KEYS.q1,
-      q2: saved.queryKeys?.q2 || REGISTERED_QUERY_KEYS.q2,
-      q3: saved.queryKeys?.q3 || REGISTERED_QUERY_KEYS.q3,
+      q1: currentQueryKey(saved.queryKeys?.q1, REGISTERED_QUERY_KEYS.q1),
+      q2: currentQueryKey(saved.queryKeys?.q2, REGISTERED_QUERY_KEYS.q2),
+      q3: currentQueryKey(saved.queryKeys?.q3, REGISTERED_QUERY_KEYS.q3),
     },
     connectionIds: { ...DEFAULT_SETTINGS.connectionIds, ...(saved.connectionIds ?? {}) },
     posthogConfigured: Boolean((saved.posthogHost ?? DEFAULT_SETTINGS.posthogHost) && saved.posthogProjectId && hasKey),

@@ -3,6 +3,7 @@
 // Parameter: $epicAri, for example ari:cloud:jira:<cloudId>:issue/<issueId>. The graph cannot look up
 // an epic by its key. Columns that start with "child" are merged into their parent column in parse.ts.
 // Registered query text is immutable: a change here needs a new registration and a new key in settings.
+// Deployments are read from the work item. Going through commits empties the whole result.
 //
 // Scopes: issue:jira, commit, deployment, feature-flag, version:jira, component:compass
 
@@ -13,9 +14,9 @@ OPTIONAL MATCH (epic)-[:jira_work_item_links_external_commit]->(c1:ExternalCommi
 WITH epic, children, collect(DISTINCT c1) AS commits
 OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(:JiraWorkItem)-[:jira_work_item_links_external_commit]->(c2:ExternalCommit)
 WITH epic, children, commits, collect(DISTINCT c2) AS childCommits
-OPTIONAL MATCH (epic)-[:jira_work_item_links_external_commit]->(:ExternalCommit)<-[:external_deployment_has_external_commit]-(d1:ExternalDeployment)
+OPTIONAL MATCH (epic)-[:jira_work_item_links_external_deployment]->(d1:ExternalDeployment)
 WITH epic, children, commits, childCommits, collect(DISTINCT d1) AS deployments
-OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(:JiraWorkItem)-[:jira_work_item_links_external_commit]->(:ExternalCommit)<-[:external_deployment_has_external_commit]-(d2:ExternalDeployment)
+OPTIONAL MATCH (epic)-[:jira_work_item_has_child_jira_work_item]->(:JiraWorkItem)-[:jira_work_item_links_external_deployment]->(d2:ExternalDeployment)
 WITH epic, children, commits, childCommits, deployments, collect(DISTINCT d2) AS childDeployments
 OPTIONAL MATCH (epic)-[:jira_work_item_links_external_feature_flag]->(f1:ExternalFeatureFlag)
 WITH epic, children, commits, childCommits, deployments, childDeployments, collect(DISTINCT f1) AS flags
