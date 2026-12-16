@@ -19,7 +19,10 @@ This file records what really happened on live sites. Times are UTC.
   answer arrives was not counted, and only for visitors without the new button. That would have favoured
   the change. Clicks are now counted per visitor, and the page asks again when the flag answer fails. The
   bet's target, window and design did not change. No click totals for either group had been looked at.
-- **First visitors:** about a dozen people in one room, on one Wi-Fi network.
+- **First visitors:** 52 by 16:08 India time, of whom 50 were placed in a group (32 without the button,
+  18 with it). Most came from a college computer lab, so 49 of them share the same system, browser and
+  screen size, on two networks. The analytics cannot tell identical lab computers apart from repeat
+  visits on one computer; the lab is the project owner's account.
 
 ## Local development events (not live)
 
