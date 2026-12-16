@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Afterward connector icon">
+  <rect width="64" height="64" rx="14" fill="#1D2125"/>
+  <path d="M14 40.5 25.5 28l8.5 8L50 20" fill="none" stroke="#85B8FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="20" r="4.5" fill="#F5CD47"/>
+  <path d="M14 50h36" stroke="#85B8FF" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>
+</svg>

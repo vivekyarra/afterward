@@ -1,0 +1,45 @@
+{
+  "name": "afterward",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Afterward — did the work we shipped actually work? Graph-native outcome measurement for Jira.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "build:ui": "vite build",
+    "build": "npm run build:ui",
+    "eval": "tsx eval/run.ts",
+    "backtest": "tsx backtest/run.ts",
+    "dataset:export": "tsx scripts/export-public-dataset.ts",
+    "preview:ledger": "tsx scripts/render-ledger.ts",
+    "verify": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.12",
+    "@forge/teamwork-graph": "^5.4.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "fast-check": "^3.23.2",
+    "mongodb": "^7.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterward public backtest — every release, every verdict</title>
+<style>
+  :root { color-scheme: light dark; --fg:#172b4d; --muted:#5e6c84; --line:#dfe1e6; --bg:#fff; --card:#f4f5f7; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#deebff; --muted:#a5adba; --line:#3b4152; --bg:#161a25; --card:#1f2433; } }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 20px 64px; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .meta { color:var(--muted); margin: 0 0 20px; }
+  .headline { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; font-size:17px; }
+  .headline strong { font-size:20px; }
+  ul.breakdown { margin:12px 0 0; padding-left:20px; color:var(--muted); }
+  .note { border-left:3px solid var(--line); margin:12px 0; padding:2px 0 2px 12px; color:var(--muted); }
+  table { border-collapse: collapse; width:100%; margin-top:24px; }
+  caption { text-align:left; font-weight:600; padding: 8px 0; }
+  th, td { text-align:left; vertical-align:top; padding:10px 8px; border-bottom:1px solid var(--line); }
+  thead th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:2px solid var(--line); }
+  .num { white-space:nowrap; font-variant-numeric: tabular-nums; }
+  .ci { color:var(--muted); font-size:12px; }
+  .rel { color:var(--muted); font-weight:400; }
+  .why { color:var(--muted); max-width:340px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid; }
+  .v-hit { color:#006644; border-color:#57d9a3; background:rgba(87,217,163,.15); }
+  .v-partial { color:#0052cc; border-color:#4c9aff; background:rgba(76,154,255,.15); }
+  .v-miss { color:#a54800; border-color:#ff8b00; background:rgba(255,139,0,.15); }
+  .v-cant { color:#5e6c84; border-color:#a5adba; background:rgba(165,173,186,.15); }
+  .v-harm { color:#bf2600; border-color:#ff5630; background:rgba(255,86,48,.15); }
+  .v-within { color:#006644; border-color:#57d9a3; background:rgba(87,217,163,.15); }
+  .v-raised { color:#a54800; border-color:#ff8b00; background:rgba(255,139,0,.15); }
+  .v-skip { color:#5e6c84; border-color:#a5adba; background:transparent; }
+  footer { margin-top:28px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:13px; }
+  @media (max-width: 760px) { .why { display:none; } thead th:nth-child(7) { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Afterward public backtest — every release, every verdict</h1>
+  <p class="meta">Generated 2026-12-15T21:20:37.031Z · Source: The Public Jira Dataset (Atlassian's own public Jira, Server/DC projects) · <a href="https://zenodo.org/records/15719919">https://zenodo.org/records/15719919</a></p>
+  <section class="headline" aria-label="Aggregate counts">
+    <strong>55 past releases: 20 within guardrail · 7 raised bug reports · 28 can't tell.</strong>
+    0 release(s) skipped before measurement, 0 error(s).
+    <ul class="breakdown"><li><strong>JRASERVER (Jira Server and Data Center)</strong> 28 release(s), 111 component series in the dump</li><li><strong>CONFSERVER (Confluence Server and Data Center)</strong> 27 release(s), 108 component series in the dump</li></ul>
+  </section>
+  <p class="note">Atlassian's own public Jira Server/Data Center projects from The Public Jira Dataset: 55 release(s) across JRASERVER, CONFSERVER.</p><p class="note">Check: JRASERVER: 28 eligible product-level release(s)</p><p class="note">Check: CONFSERVER: 27 eligible product-level release(s)</p><p class="note">Window: 28 calendar days after the real release date. One stated guardrail: a release should not raise bug reports by more than 25%. Release-date precision, so every grade is lowered with a reason.</p><p class="note">Scope is the whole product — every new bug report of JRASERVER or CONFSERVER — not a hand-picked component or subset.</p><p class="note">Dataset cutoff: 2022-01-04; exported 2026-12-15T21:14:00.858Z.</p>
+  <table>
+    <caption>Every release, every verdict — aggregate counts first, misses included, never cherry-picked.</caption>
+    <thead>
+      <tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Scope</th><th scope="col">Verdict</th><th scope="col">Effect (90% CI)</th><th scope="col">Grade</th><th scope="col">Why</th></tr>
+    </thead>
+    <tbody>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.21.0</span></th>
+      <td>2021-11-30</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-18.9%<br><span class="ci">-35.4% to -5.4%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.15.0</span></th>
+      <td>2021-11-24</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-17.8%<br><span class="ci">-36.4% to -2.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.20.0</span></th>
+      <td>2021-10-19</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+15.2%<br><span class="ci">-13.6% to +33.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +15.2% (90% interval -13.6% to +33.8%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.14.0</span></th>
+      <td>2021-10-12</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+34.1%<br><span class="ci">+5.7% to +59.2%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +34.1% (90% interval +5.7% to +59.2%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.19.0</span></th>
+      <td>2021-08-24</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+9.8%<br><span class="ci">-20.0% to +29.6%</span></td>
+      <td class="num">D</td>
+      <td class="why">Can't tell: not enough data. About 25 bug reports were expected in the 28-day window, fewer than 30. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from C to D.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.13.0</span></th>
+      <td>2021-08-17</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+1.1%<br><span class="ci">-28.5% to +28.5%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +1.1% (90% interval -28.5% to +28.5%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.18.0</span></th>
+      <td>2021-07-01</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-39.1%<br><span class="ci">-49.6% to -33.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -39.1% (90% interval -49.6% to -33.1%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.17.0</span></th>
+      <td>2021-05-18</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+10.0%<br><span class="ci">-20.7% to +32.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +10.0% (90% interval -20.7% to +32.0%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.12.0</span></th>
+      <td>2021-04-13</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-3.5%<br><span class="ci">-24.5% to +16.5%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -3.5% (90% interval -24.5% to +16.5%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.16.0</span></th>
+      <td>2021-03-18</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-39.8%<br><span class="ci">-52.9% to -27.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -39.8% (90% interval -52.9% to -27.3%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.11.0</span></th>
+      <td>2021-02-02</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+66.7%<br><span class="ci">+16.8% to +131.5%</span></td>
+      <td class="num">D</td>
+      <td class="why">Can't tell: not enough data. About 29 bug reports were expected in the 28-day window, fewer than 30. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from C to D.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.15.0</span></th>
+      <td>2021-02-02</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+44.6%<br><span class="ci">+13.5% to +72.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +44.6% (90% interval +13.5% to +72.8%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.10.0</span></th>
+      <td>2020-12-15</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-55.3%<br><span class="ci">-64.8% to -46.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.14.0</span></th>
+      <td>2020-11-23</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-13.6%<br><span class="ci">-34.5% to +3.6%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.9.0</span></th>
+      <td>2020-11-10</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-5.5%<br><span class="ci">-22.4% to +10.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -5.5% (90% interval -22.4% to +10.3%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.8.0</span></th>
+      <td>2020-09-29</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-16.5%<br><span class="ci">-32.6% to +0.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -16.5% (90% interval -32.6% to +0.3%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.6.0</span></th>
+      <td>2020-06-30</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+8.0%<br><span class="ci">-12.1% to +26.2%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +8.0% (90% interval -12.1% to +26.2%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.10.0</span></th>
+      <td>2020-06-23</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-6.5%<br><span class="ci">-26.9% to +12.9%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -6.5% (90% interval -26.9% to +12.9%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.5.0</span></th>
+      <td>2020-05-20</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-14.6%<br><span class="ci">-32.7% to +0.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -14.6% (90% interval -32.7% to +0.0%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.9.0</span></th>
+      <td>2020-05-19</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">+3.2%<br><span class="ci">-17.4% to +19.4%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by +3.2% (90% interval -17.4% to +19.4%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.4.0</span></th>
+      <td>2020-04-21</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">+0.0%<br><span class="ci">-20.5% to +21.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by +0.0% (90% interval -20.5% to +21.1%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.8.0</span></th>
+      <td>2020-03-19</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+25.3%<br><span class="ci">-2.7% to +51.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +25.3% (90% interval -2.7% to +51.1%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.7.0</span></th>
+      <td>2020-02-03</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+21.9%<br><span class="ci">-13.9% to +57.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +21.9% (90% interval -13.9% to +57.3%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.6.0</span></th>
+      <td>2019-12-17</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-44.2%<br><span class="ci">-53.5% to -37.2%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.2.0</span></th>
+      <td>2019-12-12</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-11.1%<br><span class="ci">-30.1% to +5.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">7.1.0</span></th>
+      <td>2019-11-04</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-12.9%<br><span class="ci">-27.8% to +4.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -12.9% (90% interval -27.8% to +4.0%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.5.0</span></th>
+      <td>2019-10-29</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-3.4%<br><span class="ci">-27.8% to +28.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was -3.4% (90% interval -27.8% to +28.0%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.4.0</span></th>
+      <td>2019-09-09</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-40.9%<br><span class="ci">-57.7% to -23.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -40.9% (90% interval -57.7% to -23.8%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.3.0</span></th>
+      <td>2019-07-22</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+43.2%<br><span class="ci">+5.2% to +88.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +43.2% (90% interval +5.2% to +88.1%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.2.0</span></th>
+      <td>2019-05-21</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-41.8%<br><span class="ci">-55.0% to -30.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -41.8% (90% interval -55.0% to -30.3%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.1.0</span></th>
+      <td>2019-04-04</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+8.8%<br><span class="ci">-16.9% to +36.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +8.8% (90% interval -16.9% to +36.0%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">8.0.0</span></th>
+      <td>2019-02-11</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+77.5%<br><span class="ci">+35.5% to +115.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +77.5% (90% interval +35.5% to +115.0%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.14.0</span></th>
+      <td>2019-01-22</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+25.6%<br><span class="ci">-7.4% to +55.6%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +25.6% (90% interval -7.4% to +55.6%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.13.0</span></th>
+      <td>2018-12-04</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-19.0%<br><span class="ci">-35.6% to -1.7%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.13.0</span></th>
+      <td>2018-11-28</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-3.3%<br><span class="ci">-29.6% to +22.9%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.12.0</span></th>
+      <td>2018-10-02</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+2.7%<br><span class="ci">-17.4% to +25.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +2.7% (90% interval -17.4% to +25.8%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.12.0</span></th>
+      <td>2018-08-27</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-21.1%<br><span class="ci">-40.4% to -2.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -21.1% (90% interval -40.4% to -2.1%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.11.0</span></th>
+      <td>2018-08-14</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-24.3%<br><span class="ci">-38.1% to -14.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -24.3% (90% interval -38.1% to -14.8%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.10.0</span></th>
+      <td>2018-06-26</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-2.7%<br><span class="ci">-21.9% to +20.2%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -2.7% (90% interval -21.9% to +20.2%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.10.0</span></th>
+      <td>2018-05-29</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-30.6%<br><span class="ci">-42.7% to -22.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -30.6% (90% interval -42.7% to -22.0%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.9.0</span></th>
+      <td>2018-05-08</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-3.8%<br><span class="ci">-23.0% to +14.8%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -3.8% (90% interval -23.0% to +14.8%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.8.0</span></th>
+      <td>2018-03-20</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-15.6%<br><span class="ci">-31.2% to -1.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -15.6% (90% interval -31.2% to -1.1%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.8.0</span></th>
+      <td>2018-02-20</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+48.3%<br><span class="ci">+19.3% to +72.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +48.3% (90% interval +19.3% to +72.3%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.7.0</span></th>
+      <td>2018-01-30</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+50.9%<br><span class="ci">+10.7% to +95.3%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +50.9% (90% interval +10.7% to +95.3%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.7.0</span></th>
+      <td>2018-01-11</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+13.3%<br><span class="ci">-11.1% to +37.5%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +13.3% (90% interval -11.1% to +37.5%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.6.0</span></th>
+      <td>2017-12-11</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-44.6%<br><span class="ci">-55.5% to -32.1%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.6.0</span></th>
+      <td>2017-12-08</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">-13.7%<br><span class="ci">-32.4% to +3.0%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the window overlaps the December holidays, when bug reporting is known to drop. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.5.0</span></th>
+      <td>2017-11-01</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+28.5%<br><span class="ci">-2.5% to +58.7%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +28.5% (90% interval -2.5% to +58.7%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.4.0</span></th>
+      <td>2017-09-06</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-14.5%<br><span class="ci">-31.6% to +2.7%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -14.5% (90% interval -31.6% to +2.7%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.5.0</span></th>
+      <td>2017-09-06</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-raised">Raised bug reports</span></td>
+      <td class="num">+45.8%<br><span class="ci">+16.7% to +78.6%</span></td>
+      <td class="num">C</td>
+      <td class="why">Raised bug reports: +45.8% (90% interval +16.7% to +78.6%). The interval excludes 0 and the point estimate is at or above the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.4.0</span></th>
+      <td>2017-06-29</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+8.6%<br><span class="ci">-11.1% to +26.7%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +8.6% (90% interval -11.1% to +26.7%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.2.0</span></th>
+      <td>2017-05-12</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+21.5%<br><span class="ci">-7.2% to +58.7%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +21.5% (90% interval -7.2% to +58.7%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">6.1.0</span></th>
+      <td>2017-03-17</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+23.2%<br><span class="ci">+4.1% to +40.5%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +23.2% (90% interval +4.1% to +40.5%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Jira Server (JRASERVER)<br><span class="rel">7.3.0</span></th>
+      <td>2017-01-11</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-cant">Can't tell</span></td>
+      <td class="num">+5.0%<br><span class="ci">-22.3% to +49.2%</span></td>
+      <td class="num">C</td>
+      <td class="why">Can't tell: the change was +5.0% (90% interval -22.3% to +49.2%), which does not clear the +25% margin with enough certainty. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+<tr>
+      <th scope="row">Atlassian Confluence Server (CONFSERVER)<br><span class="rel">5.10.0</span></th>
+      <td>2016-06-01</td>
+      <td>all bug reports</td>
+      <td><span class="badge v-within">Within guardrail</span></td>
+      <td class="num">-0.7%<br><span class="ci">-14.9% to +13.4%</span></td>
+      <td class="num">C</td>
+      <td class="why">Within guardrail: bug reports changed by -0.7% (90% interval -14.9% to +13.4%), and the whole interval stays below the +25% margin. Note: Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available. This lowered confidence from B to C.</td>
+    </tr>
+    </tbody>
+  </table>
+  <footer>
+    <p>The Public Jira Dataset — Lloyd Montgomery, Clara Lüders, Walid Maalej. An Alternative Issue Tracking Dataset of Public Jira Repositories (MSR 2022) https://arxiv.org/abs/2201.08368. Data: https://zenodo.org/records/15719919 (DOI 10.5281/zenodo.15719919), CC BY 4.0. Real public Jira history, read-only. No company endorses Afterward. No stock price or revenue is shown next to a release.</p>
+    <p>No stock price or revenue is shown next to a release. No company endorses Afterward. A history release is never scored Hit/Partial/Miss: the intent behind someone else's release is unknown. One stated rule is used instead: a release should not raise bug reports by more than 25%.</p>
+  </footer>
+</main>
+</body>
+</html>

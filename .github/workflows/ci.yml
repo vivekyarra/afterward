@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck, tests and UI build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests (engine, backend, eval harness)
+        run: npm test
+      - name: Build Custom UI
+        run: npm run build:ui
+      - name: Eval harness (honest state: exits 1 until 30 real scenarios are recorded)
+        run: npm run eval || true
+      - name: Public backtest (real bundled dataset; writes docs/backtest)
+        run: npm run backtest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backtest-ledger
+          path: docs/backtest/
+          if-no-files-found: warn

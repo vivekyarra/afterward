@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "site": null,
+  "recordedAt": null,
+  "recordedBy": null,
+  "note": "Empty scaffold. Real scenarios are recorded from a live production site with eval/record instructions in docs/AGENT-EVAL.md. The harness refuses to report a score from no real scenarios, and no simulated cases are ever added here.",
+  "scenarios": []
+}

@@ -1,0 +1,42 @@
+# Live log
+
+This file records live deployment and measurement events on real sites. It is intentionally empty of
+live runs: **Afterward has not been deployed to a production site from this workspace.** Nothing
+below is a fabricated deployment, release or measurement.
+
+## Local development events (not live)
+
+| Date | Event | Evidence |
+|---|---|---|
+| 2026-12-15/16 | Repository implementation, engine, backend, UI, connectors, docs | `npm run verify`, `npm run build:ui` |
+| 2026-12-16 | Public Jira Dataset exported from the real Zenodo dump | `npm run dataset:export` log: 274,545 issues scanned, JRASERVER + CONFSERVER written |
+| 2026-12-16 | Public backtest run over real release history | `docs/backtest/ledger.{md,html,json}`: 55 releases, 20 within guardrail, 7 raised, 28 can't tell |
+| 2026-12-16 | Eval harness exercised in its honest empty state | `npm run eval` exits 1 with 0/30 real scenarios |
+
+These are build and dataset events. They are not deployments and are not evidence of production use.
+
+## Template for the first real deployment
+
+Copy this block for each real event and fill it from the site's own logs. Do not pre-fill values.
+
+```
+### YYYY-MM-DD — <event>
+- Site: https://<site>.atlassian.net
+- App version / Forge app id:
+- Action: forge deploy / forge install / release / first measurement
+- Release or version: <project> <version>, released <date>
+- Bet id / epic: <KEY>
+- Verdict: <verdict> (<grade>) — effect <x>, 90% CI <lo> to <hi>
+- Evidence: <Jira issue link, resolver log line, Ledger row>
+- Operator:
+```
+
+## What must be true before a live row is added
+
+1. The app was deployed and installed on the named site.
+2. The release or go-live is a real event with a real date.
+3. The verdict came from the deterministic engine on real data, not from a fixture.
+4. The evidence link opens for someone else on the team.
+5. The row includes misses and "Can't tell", not only hits.
+
+If any of those is false, the row does not belong here.

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src/frontend/dist/
+.env
+.env.*
+*.log
+.forge/
+.DS_Store
+backtest/out/
+/data/
