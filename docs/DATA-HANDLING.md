@@ -25,6 +25,9 @@ Afterward-run database.
 - **Forge SQL** (`storage:app`): bets, daily metric series, measurements, verdicts, confounders,
   jobs, and the audit log. Series are per metric id (for example `PROJ:bug_inflow:<hash>`), with one
   row per UTC day.
+- **Atlassian account IDs** (personal data): the ID of whoever drafted or accepted a bet, approved a
+  next step or changed a setting is kept with the bet and in the audit log. Names and email
+  addresses are not stored. The IDs are deleted when the app is uninstalled.
 - **Forge KVS** (`storage:app`): settings (metric source, PostHog host/project, margins), encrypted
   secrets (the PostHog personal API key), and connector link ids. Secrets are never returned to the
   browser; the UI receives only "configured" plus a last-four hint.
