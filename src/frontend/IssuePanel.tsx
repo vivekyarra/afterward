@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invoke } from './api';
 import type { IssueContextView, MeasurabilityResult, NextStepView } from './types';
-import { absPct, day, deltaLabel, originLabel, pct, ratio, scopeLabel, verdictTone, startLabel } from './format';
+import { methodLabel, absPct, day, deltaLabel, originLabel, pct, ratio, scopeLabel, verdictTone, startLabel } from './format';
 
 interface Props {
   issueKey: string;
@@ -127,7 +127,7 @@ function VerdictCard({
         </div>
         <div>
           <dt>Method</dt>
-          <dd>{v.method}</dd>
+          <dd>{methodLabel(v.method)}</dd>
         </div>
         <div>
           <dt>Go-live</dt>
@@ -166,7 +166,7 @@ function VerdictCard({
 
       {v.controlFit && v.controlFit.used && (
         <details className="aw-details">
-          <summary>Synthetic control fit</summary>
+          <summary>Control group fit</summary>
           <p>
             Baseline fit error (MAPE): {v.controlFit.mape === null ? 'n/a' : absPct(v.controlFit.mape, 1)}.
           </p>
@@ -224,7 +224,7 @@ function VerdictCard({
         <h4>Flag cohort</h4>
         {v.cohort.used ? (
           <p>
-            Flag-on vs flag-off comparison used ({v.cohort.method ?? 'cohort test'})
+            Flag-on vs flag-off comparison used ({(v.cohort.method && methodLabel(v.cohort.method)) ?? 'cohort test'})
             {v.cohort.effect !== null ? `: effect ${pct(v.cohort.effect)}` : ''}
             {v.cohort.lo !== null && v.cohort.hi !== null ? `, 90% interval ${pct(v.cohort.lo)} to ${pct(v.cohort.hi)}` : ''}.{' '}
             {v.cohort.detail}
@@ -654,7 +654,7 @@ export function IssuePanel({ issueKey, siteUrl }: Props) {
         <details className="aw-card aw-details" open={!bet}>
           <summary>Check measurability before betting</summary>
           <p className="aw-muted">
-            Uses real daily counts from the baseline for this epic's scope. No numbers are simulated.
+            Uses real daily counts from the baseline for this epic's scope.
           </p>
           <div className="aw-form-grid">
             <MetricSelect metrics={data.metrics} value={metricId} onChange={setMetricId} id="aw-chk-metric" />

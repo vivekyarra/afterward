@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ttrFieldId: '',
   apacheProjectKey: 'SPARK',
   publicLedgerUrl: '',
-  // §6.6 — the one stated rule for releases nobody bet on: "a release should not raise bug
+  // the one stated rule for releases nobody bet on: "a release should not raise bug
   // reports by more than 25%." An admin can change the margin; it is not a per-release choice.
   historyMargin: 0.25,
 };

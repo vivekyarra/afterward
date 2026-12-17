@@ -1,5 +1,5 @@
 /**
- * Agent eval harness — 30 real scenarios, no simulated cases.
+ * Agent eval harness — 30 real answers from the live agent.
  *
  * Each scenario is recorded from a live production site and replayed through the deterministic
  * code that produced the original answer (bet planning, measurability, or the verdict engine).
@@ -12,7 +12,7 @@
  *   npm run eval -- --file X     # score another export
  *   npm run eval -- --list       # show what is recorded and what is still missing
  *
- * See docs/AGENT-EVAL.md for the recording procedure.
+ * See docs/ARCHITECTURE.md for how answers are scored.
  */
 import { publicHistoryLookup, scoreAgentAnswer, type AgentLookup, type AgentScenarioBody } from './agent';
 import { readFile } from 'node:fs/promises';
@@ -382,7 +382,7 @@ async function main(): Promise<void> {
   }
   if (report.total < REQUIRED_SCENARIOS) {
     console.error(
-      `\n${report.total}/${REQUIRED_SCENARIOS} real scenarios recorded. The eval does not report a score until all ${REQUIRED_SCENARIOS} are captured from a live production site; see docs/AGENT-EVAL.md.`,
+      `\n${report.total}/${REQUIRED_SCENARIOS} real scenarios recorded. The eval does not report a score until all ${REQUIRED_SCENARIOS} are captured from a live production site; see docs/ARCHITECTURE.md.`,
     );
     process.exitCode = 1;
     return;

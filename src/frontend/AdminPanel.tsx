@@ -48,7 +48,7 @@ function GraphHealth({
       {!report ? (
         <p className="aw-muted">
           Graph Health has not been checked yet. Select <strong>Refresh Graph Health</strong> to probe the graph with
-          real queries. Missing scopes return empty results, not errors, so this page is the honest check.
+          real queries. Missing scopes return empty results, not errors, so this page is the check.
         </p>
       ) : (
         <>
@@ -526,10 +526,8 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
           <a href="https://zenodo.org/records/15719919" target="_blank" rel="noreferrer">
             Zenodo record 15719919
           </a>
-          ; CC BY 4.0). The dataset import uses Atlassian's own public Jira Server/Data Center projects (JRASERVER,
-          CONFSERVER) with numbered releases, falling back to Minecraft MC only if those checks fail. It shows the full
-          honest Ledger (misses included), never shows stock price or revenue next to a release, and never implies any
-          company endorses Afterward. No simulated data is ever generated.
+          ; CC BY 4.0). It covers Atlassian's own public Jira Server and Confluence Server releases. The data is
+          read-only, and you can delete it at any time. Afterward is independent and not endorsed by any company.
         </p>
         <div className="aw-actions">
           <button type="button" className="aw-btn aw-btn-primary" onClick={() => void onPublicDataset()} disabled={!admin || busy !== null}>

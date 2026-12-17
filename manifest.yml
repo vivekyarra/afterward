@@ -129,7 +129,7 @@ modules:
       actionVerb: GET
       description: >-
         Find recorded past outcomes (closed verdicts only) for similar epics,
-        components or a metric. Returns an honest empty result when nothing
+        components or a metric. Returns an empty result when nothing
         comparable has closed.
       inputs:
         epicKey:

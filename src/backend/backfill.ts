@@ -14,7 +14,7 @@ import type { JobRecord, VerdictRecord } from './storage/types';
 import { controlComponentsFor } from './measure';
 
 /**
- * §6.6/§7.2 — history releases (site backfills and the Public Jira Dataset) are judged on a
+ * history releases (site backfills and the Public Jira Dataset) are judged on a
  * 28-day window against one stated guardrail, never against an invented target.
  */
 export const BACKFILL_WINDOW_DAYS = 28;
@@ -31,7 +31,7 @@ export interface HistoryRelease {
   versionName: string;
   /** YYYY-MM-DD */
   releaseDate: string;
-  /** `product` = all bug reports of the product (§7.2); `components` = the named components. Defaults to `components`. */
+  /** `product` = all bug reports of the product; `components` = the named components. Defaults to `components`. */
   scope?: 'product' | 'components';
   components: string[];
   /** Another release of the same product inside the window: the effects cannot be separated. */
@@ -50,7 +50,7 @@ export type HistoryOutcome =
   | { measured: false; skipped: string };
 
 /**
- * Measure one historical release with the deterministic engine in guardrail mode (§6.6):
+ * Measure one historical release with the deterministic engine in guardrail mode:
  * the 28-day window is compared with a counterfactual from the release's own baseline and,
  * when available, comparable components. Backfilled and imported releases never get
  * Hit/Partial/Miss because the intent behind them is unknown.
@@ -66,7 +66,7 @@ export async function measureHistoryRelease(
     actor: string;
     degradeReason: string;
     rationale: string;
-    /** Admin guardrail margin (§6.6). Defaults to 25%. */
+    /** Admin guardrail margin. Defaults to 25%. */
     margin?: number;
   },
 ): Promise<HistoryOutcome> {

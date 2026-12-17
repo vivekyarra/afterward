@@ -21,7 +21,7 @@ export function lowerGrade(grade: Grade): Grade {
 }
 
 /**
- * §4.4 — every graph read has a REST fallback; when the fallback is used the verdict grade is
+ * every graph read has a REST fallback; when the fallback is used the verdict grade is
  * lowered and the reason is shown on the card and in the explanation.
  */
 export function degradeVerdict(result: VerdictResult, reason: string, label = 'Graph fallback used'): VerdictResult {
@@ -59,7 +59,7 @@ export function formatEffect(effect: number): string {
 }
 
 /**
- * §6.6 — adapt a guardrail-mode history verdict to the shape the Ledger/card views already use.
+ * adapt a guardrail-mode history verdict to the shape the Ledger/card views already use.
  * History releases never get Hit/Partial/Miss; the adapter only re-packages the guardrail result
  * so one renderer can show both bet verdicts and history verdicts without inventing a target.
  */
@@ -103,7 +103,7 @@ export function historyVerdictResult(h: HistoryVerdictResult): VerdictResult {
 }
 
 /**
- * Badge copy from §9: `Bet drafted · Accept?`, `Waiting for go-live`, `Measuring · day 9/21 · trending +6%`,
+ * Badge copy: `Bet drafted · Accept?`, `Waiting for go-live`, `Measuring · day 9/21 · trending +6%`,
  * `Hit · +11% (A)`, `Miss · +0.4% (B)`, `Can't tell · overlapping release`, `Harm · tickets +18%`.
  */
 export function computeBadge(bet: BetRecord, verdict: VerdictResult | null, progress: ProgressInfo | null, nowDay: string): BadgeState {

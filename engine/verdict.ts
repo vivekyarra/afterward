@@ -26,9 +26,9 @@ function pctInt(x: number): string {
 }
 
 function formatMethod(method: string, controlsUsed: { name?: string; id: string }[]): string {
-  if (method === 'synthetic_control') {
+  if (method === 'weighted_control') {
     const names = controlsUsed.map((c) => c.name ?? c.id);
-    return `synthetic control (${names.join(', ')})`;
+    return `weighted control (${names.join(', ')})`;
   }
   if (method === 'cohort' || method === 'two_proportion_z_test' || method === 'difference_of_means') {
     return method === 'difference_of_means' ? 'flag cohort difference of means' : 'flag cohort two-proportion test';
@@ -42,7 +42,7 @@ function effectiveCohort(input: MeasurementInput): CohortResult {
 }
 
 /**
- * §6.6 — deterministic verdict.
+ * deterministic verdict.
  * Order: Harm (guardrail) → Can't tell (broken split / confounding / volume / unreadable interval) → Hit → Partial → Miss.
  */
 export function computeVerdict(input: MeasurementInput): VerdictResult {
@@ -197,7 +197,7 @@ export function computeVerdict(input: MeasurementInput): VerdictResult {
     explanation += `Confidence ${gradeInput.grade}: ${gradeInput.reason}`;
   }
 
-  // ---- Headline (badge copy, §9)
+  // ---- Headline (badge copy)
   let headline: string;
   if (verdict === 'Harm' && breached) {
     headline = `Harm · ${breached.name} ${pct(breached.worseningEffect, 1)}`;

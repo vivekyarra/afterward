@@ -2,7 +2,7 @@ import type { Grade, GoLivePrecision } from './types';
 
 export interface GradeInput {
   baselineMaPE: number | null;
-  method: 'synthetic_control' | 'interrupted_time_series' | 'cohort';
+  method: 'weighted_control' | 'interrupted_time_series' | 'cohort';
   goLivePrecision: GoLivePrecision;
   /** Non-blocking confounders (score < 0.8). */
   lowConfounders: number;
@@ -27,7 +27,7 @@ function capTo(current: Grade, cap: Grade): Grade {
 }
 
 /**
- * §6.7 — A–D from data volume, control fit (MAPE), go-live precision,
+ * A–D from data volume, control fit (MAPE), go-live precision,
  * confounder count and cohort availability. Always explains what lowered it.
  */
 export function computeGrade(input: GradeInput): GradeResult {
@@ -56,7 +56,7 @@ export function computeGrade(input: GradeInput): GradeResult {
   if (input.method === 'interrupted_time_series') {
     cap = capTo(cap, 'B');
     addPenalty(14, 'No usable control series: the counterfactual is the series’ own baseline');
-  } else if (input.method === 'synthetic_control' && input.baselineMaPE !== null) {
+  } else if (input.method === 'weighted_control' && input.baselineMaPE !== null) {
     const mape = input.baselineMaPE;
     if (mape > 0.25) {
       addPenalty(38, `Control fit was weak (baseline error ${(mape * 100).toFixed(0)}%)`);

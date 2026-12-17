@@ -14,7 +14,7 @@ import type { JobRecord } from './storage/types';
 
 /**
  * The Public Jira Dataset (Montgomery, Lüders & Maalej, MSR 2022; Zenodo v7, CC BY 4.0)
- * is the primary source of real public production history. See AFTERWARD.md §7.2.
+ * is the primary source of real public production history.
  *
  * We use Atlassian's own public Jira (jira.atlassian.com) only — its Server/Data Center
  * projects that ship numbered releases with fix versions (e.g. JRASERVER, CONFSERVER).
@@ -37,12 +37,12 @@ export const PUBLIC_DATASET_ATTRIBUTION = {
 export const PUBLIC_DATASET_PREFIX = 'pjd:';
 export const PUBLIC_DATASET_ACTOR = 'afterward:public-dataset-import';
 /**
- * §6.6/§7.2 — history releases are judged on a 28-day window against one stated guardrail:
+ * history releases are judged on a 28-day window against one stated guardrail:
  * "A release should not raise bug reports by more than 25%." Never Hit/Partial/Miss, because
  * the intent behind a release is unknown.
  */
 export const PUBLIC_DATASET_WINDOW_DAYS = 28;
-/** Minimum expected bug reports in the window for a verdict (§6.6). */
+/** Minimum expected bug reports in the window for a verdict. */
 export const PUBLIC_DATASET_MIN_EXPECTED_EVENTS = 30;
 /** First day covered by the exported dump (scripts/export-public-dataset.ts --from). */
 export const PUBLIC_DATASET_SERIES_START = '2012-01-01';
@@ -55,7 +55,7 @@ export interface PublicDatasetCandidate {
   host: string;
   keys: readonly string[];
   /**
-   * §7.2 — the real feature releases that hold 30–100 bugs per 28-day window:
+   * the real feature releases that hold 30–100 bugs per 28-day window:
    * Jira Server 7.3.0–8.21.0, and Confluence Server 5.10.0 plus 6.1.0–7.15.0.
    * The planner still requires that each release has a date and enough product-level volume.
    */
@@ -111,7 +111,7 @@ export interface PublicDatasetProject {
   components: PublicDatasetComponent[];
   /**
    * Sparse daily counts of *all* new Bug issues in the project (product level), independent of
-   * components: [YYYY-MM-DD, count]. AFTERWARD.md §7.2 measures at product level because a single
+   * components: [YYYY-MM-DD, count]. Measured at product level because a single
    * component only sees 2–3 bugs per 28 days, which cannot support a verdict.
    */
   bugDays: [string, number][];
@@ -225,12 +225,12 @@ export function isNumberedRelease(versionName: string): boolean {
   return /\d+(?:\.\d+)+/.test(versionName) && !/snapshot|beta|alpha|rc|preview|nightly/i.test(versionName);
 }
 
-/** §7.2 — `1000.x.0` names are Atlassian's internal build numbers, not releases. */
+/** `1000.x.0` names are Atlassian's internal build numbers, not releases. */
 export function isInternalBuildRelease(versionName: string): boolean {
   return /^1000(?:\.|$)/.test(versionName.trim());
 }
 
-/** Feature releases are `x.y.0`; patch releases (`x.y.z`, z > 0) are not in the §7.2 ranges. */
+/** Feature releases are `x.y.0`; patch releases (`x.y.z`, z > 0) are not in the measured ranges. */
 export function isFeatureRelease(versionName: string): boolean {
   return /^\d+\.\d+\.0$/.test(versionName.trim()) && !isInternalBuildRelease(versionName);
 }
@@ -318,7 +318,7 @@ function seasonalNoteFor(releaseDate: string, windowDays: number): string | null
 }
 
 /**
- * §7.2 — plan product-level guardrail measurements for the real feature releases.
+ * plan product-level guardrail measurements for the real feature releases.
  *
  * Eligibility: a released, dated feature release inside the configured range (`1000.x.0` internal
  * build numbers excluded), whose 28-day window has closed both in real time and inside the dump,
@@ -393,7 +393,7 @@ export function planProjectReleases(
   return out;
 }
 
-/** Backwards-compatible alias used by the import job (product-level since AFTERWARD.md §7.2). */
+/** Backwards-compatible alias used by the import job (product level). */
 export function planProject(
   project: PublicDatasetProject,
   tier: PublicDatasetTier,

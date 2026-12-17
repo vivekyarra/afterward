@@ -8,7 +8,7 @@
  *   - released fix versions with their fixed components and (dump or public REST) release dates,
  *   - verification facts about the dump (what exists, numbered releases, missing release dates).
  *
- * This script never fabricates data. If MongoDB is not loaded or REST is unreachable for missing
+ * If MongoDB is not loaded or REST is unreachable for missing
  * release dates, it says so explicitly in the output verification block.
  *
  * Usage:

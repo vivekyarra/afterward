@@ -81,7 +81,7 @@ export interface AppSettings {
   apacheProjectKey: string;
   /** Optional link to a public Ledger page fed by the app. */
   publicLedgerUrl: string;
-  /** §6.6 guardrail margin for releases nobody bet on. Default 0.25 (25%). Admin setting. */
+  /** Guardrail margin for releases nobody bet on. Default 0.25 (25%). Admin setting. */
   historyMargin: number;
 }
 

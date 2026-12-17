@@ -304,7 +304,7 @@ export interface ForgeGraphOptions {
  * Reads use `requestTeamworkGraph` (GraphQL customQuery with queryKey + params).
  * Background invocations have no user context; we try the invoking user first, then app context.
  * If neither is permitted the read throws and the calling service uses its REST fallback and lowers
- * the verdict grade, exactly as §4.4 requires.
+ * the verdict grade.
  */
 export function createForgeGraphGateway(opts: ForgeGraphOptions = {}): GraphGateway {
   return {

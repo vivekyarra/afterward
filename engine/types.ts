@@ -6,7 +6,7 @@
 export type Direction = 'increase' | 'decrease';
 export type MetricKind = 'count' | 'continuous';
 /**
- * Bet verdicts (intent known) plus history guardrail verdicts (AFTERWARD.md §6.6, intent unknown).
+ * Bet verdicts (intent known) plus history guardrail verdicts (intent unknown).
  * History releases never receive Hit/Partial/Miss.
  */
 export type HistoryVerdict = 'Within guardrail' | 'Raised bug reports' | "Can't tell";
@@ -143,7 +143,7 @@ export interface CohortResult {
 }
 
 export interface CounterfactualSummary {
-  method: 'synthetic_control' | 'interrupted_time_series';
+  method: 'weighted_control' | 'interrupted_time_series';
   controlsUsed: { id: string; name?: string; weight: number }[];
   baselineMaPE: number | null;
   baselineDays: number;

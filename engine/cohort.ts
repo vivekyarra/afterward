@@ -6,7 +6,7 @@ export const DEFAULT_RATIO_ALPHA = 0.001;
 export const COHORT_MIN_USERS_PER_ARM = 30;
 
 /**
- * §6.4 — flag cohort mode.
+ * flag cohort mode.
  * Flag-on vs flag-off users on the bet's own metric. A failed sample-ratio check
  * means the split itself is broken; no outcome claim can be made.
  */

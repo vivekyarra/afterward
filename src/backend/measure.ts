@@ -336,7 +336,7 @@ export async function measureBet(ctx: Ctx, betId: string): Promise<MeasureOutcom
     };
   }
 
-  // §4.4 — every graph read has a REST fallback; using it lowers the grade and shows why.
+  // every graph read has a REST fallback; using it lowers the grade and shows why.
   // A flag test compares two groups of visitors from a known start time. Graph reads are not an input
   // to that result, so a graph fallback is noted but does not lower its confidence.
   const graphIsInput = !(result.cohort.used && result.goLivePrecision === 'flag_activation');
