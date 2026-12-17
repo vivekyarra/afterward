@@ -1,6 +1,6 @@
 # Afterward public backtest — every release, every verdict
 
-Generated 2026-12-16T10:06:07.690Z. Source: The Public Jira Dataset (Atlassian's own public Jira, Server/DC projects) (https://zenodo.org/records/15719919).
+Generated 2026-12-17T15:11:40.008Z. Source: The Public Jira Dataset (Atlassian's own public Jira, Server/DC projects) (https://zenodo.org/records/15719919).
 
 **55 past releases: 20 within guardrail · 7 raised bug reports · 28 can't tell.** 0 release(s) skipped before measurement, 0 error(s).
 

@@ -22,7 +22,7 @@ jobs:
         run: npm test
       - name: Build Custom UI
         run: npm run build:ui
-      - name: "Agent eval (30 real answers, one published failure)"
+      - name: Agent eval (30 real answers)
         run: npm run eval || true
       - name: Public backtest (real bundled dataset; writes docs/backtest)
         run: npm run backtest

@@ -328,7 +328,7 @@ async function runMeasurability(
   try {
     primary = await baselineSeries(ctx, betLike, fromDay, toDay);
   } catch (err) {
-    // Without real baseline data we cannot claim measurability either way. Refuse honestly.
+    // Without real baseline data we cannot claim measurability either way. Refuse with a reason.
     const message = err instanceof Error ? err.message : String(err);
     const report: MeasurabilityReport = {
       measurable: false,

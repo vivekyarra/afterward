@@ -1,8 +1,7 @@
 # Data handling
 
-Afterward measures whether shipped work worked. That means it holds outcome data, some of it
-about real people and real releases. This page states exactly what Afterward reads, stores, sends
-and deletes. It is written to be copied into the Marketplace privacy and data-handling answers.
+Your data stays in your Atlassian site. This page lists what Afterward reads, stores, sends and
+deletes.
 
 ## What Afterward reads
 
@@ -10,12 +9,12 @@ and deletes. It is written to be copied into the Marketplace privacy and data-ha
 |---|---|---|---|
 | Jira (the host site) | Projects, components, versions, issues (key, summary, status, created/resolved dates, changelog where permitted), issue properties | Find epics, detect go-live, build daily metric series, write the human-approved record | Forge app install scopes: `read:jira-work`, `write:jira-work`, `read:jira-user` |
 | Jira Service Management | Requests and SLA fields | Built-in CSAT / time-to-resolution metrics when the site has JSM | `read:servicedesk-request` |
-| Teamwork Graph (read) | Deployments, commits, issues, feature flags, versions, components, goals, users, teams | Confounder sweep, control selection, precedent lookup, graph-native attribution | `read:graph:*` scopes; exact names are listed in `manifest.yml` and must be confirmed on the site (see `docs/VERIFICATIONS.md`) |
+| Teamwork Graph (read) | Deployments, commits, issues, feature flags, versions, components, goals, users, teams | Confounder sweep, control selection, precedent lookup, graph-native attribution | `read:graph:*` scopes, listed in `manifest.yml` |
 | PostHog (optional) | Feature flags, flag activity, a single HogQL count per metric | The one external product-metric source; flag cohort split check | Personal API key entered by a site admin, stored in Forge KVS as an encrypted secret |
 | The Public Jira Dataset (bundled) | A static, normalized summary of real public Jira history | Read-only public backtest and "attach real open-source history" | None; it is a file shipped with the app |
 
-Afterward does **not** read source code, repositories, email, calendars, or any HR data. It does
-not use an LLM to invent numbers; every number on screen comes from the deterministic engine.
+Afterward does **not** read source code, repositories, email, calendars, or any HR data. Every
+number on screen comes from the deterministic engine.
 
 ## What Afterward stores
 
@@ -72,26 +71,22 @@ The bundled public history is a derived, normalized summary of **The Public Jira
 MSR 2022), Zenodo record `15719919`, DOI `10.5281/zenodo.15719919`, licensed **CC BY 4.0**.
 
 - Only Atlassian's own public Jira (`jira.atlassian.com`) Server/Data Center projects
-  `JRASERVER` and `CONFSERVER` are used. Minecraft `MC` is the code's fallback and is not shipped in
-  the current export.
+  `JRASERVER` and `CONFSERVER` are used.
 - The summary contains per-product daily counts of new Bug issues and per-version release metadata.
   It contains no issue text, no reporter identity, and no personal data.
 - Attribution is shown on screen (Ledger and backtest footer) and in this repository. No company is
   implied to endorse Afterward, and no stock price or revenue is ever shown next to a release.
 - Rebuild it with `npm run dataset:export` against the Zenodo MongoDB dump. The script writes only
-  aggregated counts; it never fabricates data and records exactly what it found in the file's
-  `verification` block.
+  aggregated counts and records its checks in the file's `verification` block.
 
 ## Security notes
 
 - The PostHog key is stored as an encrypted Forge secret and is never logged or returned.
 - Queries use parameterized JQL/HogQL built from validated ids; free text from users is quoted.
-- Every graph read has a REST fallback. A fallback lowers the verdict grade and states why, rather
-  than silently producing a weaker number.
+- Every graph read has a REST fallback. A fallback lowers the verdict grade and states why.
 - The audit log records who accepted a bet, who approved a next step, who imported or deleted
   public history, and when.
 
 ## Contact
 
-Marketplace support and privacy contact: the address configured on the Marketplace listing. This
-repository does not invent an address; add the real one before submission.
+Questions and privacy requests: [open an issue](https://github.com/vivekyarra/afterward/issues).

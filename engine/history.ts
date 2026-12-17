@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 /**
- * §6.6 — history verdicts for releases with no recorded bet.
+ * history verdicts for releases with no recorded bet.
  *
  * Backfilled releases (including real public Jira history) never get Hit / Partial / Miss:
  * the intent behind them is unknown and Afterward must not invent one. They are judged against
@@ -97,8 +97,8 @@ export function computeHistoryVerdict(input: HistoryVerdictInput): HistoryVerdic
   const hi = Number.isFinite(est.hi) ? est.hi : null;
   const expectedEvents = est.counterfactualTotal;
   const lowVolume = expectedEvents < LOW_VOLUME_EVENTS;
-  // §7.2 — a history release needs at least 30 expected bug reports in its 28-day window to judge
-  // the guardrail at all. Below that the honest answer is "Can't tell", not a lucky interval.
+  // a history release needs at least 30 expected bug reports in its 28-day window to judge
+  // the guardrail at all. Below that the answer is "Can't tell", not a lucky interval.
   const insufficientVolume = expectedEvents < LOW_VOLUME_EVENTS;
   const overlappingRelease = input.overlappingRelease ?? null;
   const seasonalNote = input.seasonalNote ?? null;

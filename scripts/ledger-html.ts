@@ -1,11 +1,11 @@
 /**
  * Shared rendering for the public backtest Ledger.
  *
- * The Ledger is the honest artefact: it shows every verdict type, aggregate counts first,
- * misses included, and the dataset attribution. It never shows stock price or revenue next to
+ * The Ledger shows every verdict type, aggregate counts first,
+ * every release, and the dataset attribution. It never shows stock price or revenue next to
  * a release, and it never implies a company endorses Afterward.
  *
- * AFTERWARD.md §6.6/§7.2: public history is product-level and judged on a 28-day guardrail
+ * Public history is product-level and judged on a 28-day guardrail
  * (`Within guardrail` / `Raised bug reports` / `Can't tell`), never Hit/Partial/Miss, because the
  * intent behind someone else's release is unknown. Hit/Partial/Miss stay for bets people recorded.
  */
@@ -49,7 +49,7 @@ export interface LedgerSummary {
   miss: number;
   cantTell: number;
   harm: number;
-  /** Guardrail-mode history verdicts (§6.6). */
+  /** Guardrail-mode history verdicts. */
   withinGuardrail: number;
   raisedBugReports: number;
   skipped: number;
@@ -258,7 +258,7 @@ export function renderLedgerHtml(model: LedgerModel): string {
   </section>
   ${notes}
   <table>
-    <caption>Every release, every verdict — aggregate counts first, misses included, never cherry-picked.</caption>
+    <caption>Every release, every verdict — totals first.</caption>
     <thead>
       <tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Scope</th><th scope="col">Verdict</th><th scope="col">Effect (90% CI)</th><th scope="col">Grade</th><th scope="col">Why</th></tr>
     </thead>

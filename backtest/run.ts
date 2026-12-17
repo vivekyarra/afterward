@@ -2,7 +2,7 @@
  * Public backtest: run the deterministic engine over real public release history and publish
  * every verdict, including misses and "can't tell".
  *
- * Primary source (AFTERWARD.md §7.2): The Public Jira Dataset (Montgomery, Lüders & Maalej,
+ * Primary source: The Public Jira Dataset (Montgomery, Lüders & Maalej,
  * MSR 2022; Zenodo v7; CC BY 4.0), limited to Atlassian's own public Jira Server/DC projects
  * (JRASERVER, CONFSERVER), with Minecraft `MC` only as the specified fallback.
  *
@@ -14,7 +14,7 @@
  *   npm run backtest -- --apache SPARK
  *   npm run backtest -- --max 12 --out docs/backtest
  *
- * Nothing here is simulated: if the real data is unavailable the script fails loudly and writes
+ * If the public data is unavailable the script stops and writes
  * no Ledger, rather than inventing rows.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -257,7 +257,7 @@ async function apacheRows(
   };
 }
 
-/** The window is the §6.6 guardrail window; kept in one place so the Ledger copy cannot drift. */
+/** The window is the guardrail window; kept in one place so the Ledger copy cannot drift. */
 const PUBLIC_DATASET_WINDOW_LABEL = `${PUBLIC_DATASET_WINDOW_DAYS} calendar days after the real release date`;
 
 async function main(): Promise<void> {

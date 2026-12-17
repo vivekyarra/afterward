@@ -184,7 +184,7 @@ export function verdictView(record: VerdictRecord, bet: Pick<BetRecord, 'directi
   const r = record.result;
   const cf = r.counterfactual;
   const controlFit: VerdictView['controlFit'] = {
-    used: cf.method === 'synthetic_control' && cf.controlsUsed.length > 0,
+    used: cf.method === 'weighted_control' && cf.controlsUsed.length > 0,
     mape: cf.baselineMaPE,
     controls: cf.controlsUsed.map((w) => ({ id: w.id, name: w.name ?? w.id, weight: w.weight })),
   };
@@ -457,7 +457,7 @@ export interface LedgerSummary {
 }
 
 /**
- * §9 — the second group in the Ledger header: real public/backfilled releases, judged in
+ * the second group in the Ledger header: real public/backfilled releases, judged in
  * guardrail mode (Within guardrail / Raised bug reports / Can't tell), never mixed with bets.
  */
 export interface LedgerHistoryGroup {
@@ -473,10 +473,12 @@ export interface LedgerView {
   projectKey: string | null;
   projectName: string | null;
   today: string;
-  /** §9 combined header: bets group · past-releases guardrail group. */
+  /** Combined header: bets group · past-releases guardrail group. */
   header: string;
   summary: LedgerSummary;
   history: LedgerHistoryGroup;
+  /** Measured past releases, newest first. Only filled on the all-projects Ledger. */
+  historyRows: LedgerRow[];
   rows: LedgerRow[];
   importedProjects: { projectKey: string; label: string; source: 'public-dataset' | 'apache'; count: number; measured: number }[];
   attribution: string;
@@ -489,7 +491,7 @@ function monthsAgoDay(today: string, months: number): string {
 }
 
 /**
- * Outcome Ledger view. Header copy follows §9: "Last 6 months: 47 measured · 19 worked · 21 didn't · 7 can't tell.
+ * Outcome Ledger view. Header copy: "Last 6 months: 47 measured · 19 worked · 21 didn't · 7 can't tell.
  * Learning rate 85%." Learning rate = decisive verdicts (worked + didn't) ÷ measured.
  */
 export async function buildLedger(
@@ -569,7 +571,7 @@ export async function buildLedger(
       daysOpen: bet.windowFrom && bet.status !== 'closed' ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${bet.windowFrom}T00:00:00Z`)) / 86_400_000)) : null,
     });
   }
-  // §9 — public/backfilled releases are a separate group, judged on the guardrail rule. They are
+  // public/backfilled releases are a separate group, judged on the guardrail rule. They are
   // site-wide public history, so they are only shown on the all-projects Ledger, never folded into
   // one site project's numbers.
   const history: LedgerHistoryGroup = {
@@ -579,6 +581,7 @@ export async function buildLedger(
     cantTell: 0,
     headline: '',
   };
+  const historyRows: LedgerRow[] = [];
   if (scope === 'all') {
     for (const b of allBets) {
       if (betOrigin(b) === 'site' || b.status !== 'closed') continue;
@@ -588,7 +591,9 @@ export async function buildLedger(
       if (v.verdict === 'Within guardrail') history.withinGuardrail += 1;
       else if (v.verdict === 'Raised bug reports') history.raisedBugReports += 1;
       else if (v.verdict === "Can't tell") history.cantTell += 1;
+      historyRows.push({ bet: betView(b), badge: badgeFor(b, v, today), verdict: verdictView(v, b), nextStep: null, daysOpen: null });
     }
+    historyRows.sort((a, b) => (b.verdict?.goLiveAt ?? '').localeCompare(a.verdict?.goLiveAt ?? ''));
   }
   history.headline =
     history.total > 0
@@ -608,7 +613,9 @@ export async function buildLedger(
   const betHeadline =
     measured > 0
       ? `${measured} bet${measured === 1 ? '' : 's'}: ${betCategories.join(', ')}`
-      : `No finished bets in the last ${months} months`;
+      : open > 0
+        ? `${open} live bet${open === 1 ? '' : 's'}`
+        : `No finished bets in the last ${months} months`;
   const headline = history.headline ? `${betHeadline} · ${history.headline}` : betHeadline;
   const projectName = projectKey && scope === 'project' ? projectKey : null;
   return {
@@ -619,6 +626,7 @@ export async function buildLedger(
     header: headline,
     summary: { months, fromDay, measured, hit, partial, miss, harm, worked, didnt, cantTell, learningRatePct, open, drafts, refused, headline: betHeadline },
     history,
+    historyRows,
     rows,
     importedProjects,
     attribution: `${PUBLIC_DATASET_ATTRIBUTION.title} (${PUBLIC_DATASET_ATTRIBUTION.authors}, ${PUBLIC_DATASET_ATTRIBUTION.paper}; ${PUBLIC_DATASET_ATTRIBUTION.license}; ${PUBLIC_DATASET_ATTRIBUTION.url}). Real public history, read-only. No company endorses Afterward.`,

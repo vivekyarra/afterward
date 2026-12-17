@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { invoke } from './api';
 import type { LedgerRow, LedgerView } from './types';
-import { day, deltaLabel, originLabel, pct, scopeLabel, startLabel } from './format';
+import { methodLabel, day, deltaLabel, originLabel, pct, releaseName, scopeLabel, startLabel } from './format';
 
 interface Props {
   projectKey: string;
@@ -50,7 +50,7 @@ function RowDetail({ row }: { row: LedgerRow }) {
             </div>
             <div>
               <dt>Method</dt>
-              <dd>{v.method}</dd>
+              <dd>{methodLabel(v.method)}</dd>
             </div>
             <div>
               <dt>Go-live</dt>
@@ -244,28 +244,53 @@ export function LedgerPanel({ projectKey, siteUrl }: Props) {
         </div>
       )}
 
-      <section className="aw-metrics" aria-label="Summary">
-        <div>
-          <span className="aw-metric-num">{s.measured}</span>
-          <span className="aw-metric-label">measured</span>
-        </div>
-        <div>
-          <span className="aw-metric-num aw-good-text">{s.worked}</span>
-          <span className="aw-metric-label">worked</span>
-        </div>
-        <div>
-          <span className="aw-metric-num aw-warn-text">{s.didnt}</span>
-          <span className="aw-metric-label">didn't</span>
-        </div>
-        <div>
-          <span className="aw-metric-num">{s.cantTell}</span>
-          <span className="aw-metric-label">can't tell</span>
-        </div>
-        <div>
-          <span className="aw-metric-num">{s.learningRatePct === null ? '—' : `${s.learningRatePct}%`}</span>
-          <span className="aw-metric-label">learning rate</span>
-        </div>
-      </section>
+      {s.measured === 0 && data.history.total > 0 ? (
+        <section className="aw-metrics" aria-label="Past releases summary">
+          <div>
+            <span className="aw-metric-num">{data.history.total}</span>
+            <span className="aw-metric-label">past releases measured</span>
+          </div>
+          <div>
+            <span className="aw-metric-num aw-good-text">{data.history.withinGuardrail}</span>
+            <span className="aw-metric-label">within guardrail</span>
+          </div>
+          <div>
+            <span className="aw-metric-num aw-warn-text">{data.history.raisedBugReports}</span>
+            <span className="aw-metric-label">raised bug reports</span>
+          </div>
+          <div>
+            <span className="aw-metric-num">{data.history.cantTell}</span>
+            <span className="aw-metric-label">can't tell</span>
+          </div>
+          <div>
+            <span className="aw-metric-num">{s.open}</span>
+            <span className="aw-metric-label">{s.open === 1 ? 'live bet' : 'live bets'}</span>
+          </div>
+        </section>
+      ) : (
+        <section className="aw-metrics" aria-label="Summary">
+          <div>
+            <span className="aw-metric-num">{s.measured}</span>
+            <span className="aw-metric-label">measured</span>
+          </div>
+          <div>
+            <span className="aw-metric-num aw-good-text">{s.worked}</span>
+            <span className="aw-metric-label">worked</span>
+          </div>
+          <div>
+            <span className="aw-metric-num aw-warn-text">{s.didnt}</span>
+            <span className="aw-metric-label">didn't</span>
+          </div>
+          <div>
+            <span className="aw-metric-num">{s.cantTell}</span>
+            <span className="aw-metric-label">can't tell</span>
+          </div>
+          <div>
+            <span className="aw-metric-num">{s.learningRatePct === null ? '—' : `${s.learningRatePct}%`}</span>
+            <span className="aw-metric-label">learning rate</span>
+          </div>
+        </section>
+      )}
 
       {data.rows.length === 0 ? (
         <section className="aw-card aw-empty">
@@ -277,94 +302,13 @@ export function LedgerPanel({ projectKey, siteUrl }: Props) {
         </section>
       ) : (
         <section className="aw-card aw-table-wrap" aria-label="Bets and verdicts">
-          <table className="aw-table">
-            <thead>
-              <tr>
-                <th scope="col">Epic</th>
-                <th scope="col">Bet</th>
-                <th scope="col">Status / verdict</th>
-                <th scope="col">Effect (90% interval)</th>
-                <th scope="col">Grade</th>
-                <th scope="col">
-                  <span className="aw-sr-only">Expand</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((row) => {
-                const b = row.bet;
-                const open = expanded.has(b.id);
-                const origin = originLabel(b.origin);
-                const verdict = row.verdict;
-                return (
-                  <FragmentRow
-                    key={b.id}
-                    open={open}
-                    onToggle={() => toggle(b.id)}
-                    summary={
-                      <>
-                        <td>
-                          <div className="aw-epic-key">{b.epicKey}</div>
-                          <div className="aw-epic-summary">{b.epicSummary}</div>
-                          {origin && <span className="aw-chip">{origin}</span>}
-                        </td>
-                        <td>
-                          <div>{b.metricName}</div>
-                          <div className="aw-muted aw-small">
-                            {b.origin === 'site'
-                              ? `${deltaLabel(b.direction, b.delta)} within ${b.windowDays} days · ${scopeLabel(b)}`
-                              : `Guardrail: bug reports should not rise more than ${Math.round(b.delta * 100)}% within ${b.windowDays} days · ${b.scopeType === 'product' ? 'all bug reports of the product' : scopeLabel(b)}`}
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`aw-badge aw-badge-${row.badge.tone}`}>{row.badge.label}</span>
-                          {b.status === 'measuring' && row.daysOpen !== null && (
-                            <div className="aw-muted aw-small">{row.daysOpen === 0 ? 'Window opened today' : `Window opened ${row.daysOpen} day${row.daysOpen === 1 ? '' : 's'} ago`}</div>
-                          )}
-                        </td>
-                        <td>
-                          {verdict ? (
-                            <>
-                              <div>{verdict.effect === null ? 'Not estimated' : pct(verdict.effect)}</div>
-                              <div className="aw-muted aw-small">
-                                {verdict.lo === null || verdict.hi === null ? '' : `${pct(verdict.lo)} to ${pct(verdict.hi)}`}
-                              </div>
-                            </>
-                          ) : (
-                            <span className="aw-muted">—</span>
-                          )}
-                        </td>
-                        <td>
-                          {verdict ? (
-                            <span className="aw-grade" title={verdict.gradeReason}>
-                              {verdict.grade}
-                            </span>
-                          ) : (
-                            <span className="aw-muted">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="aw-btn aw-btn-small"
-                            aria-expanded={open}
-                            aria-label={open ? `Hide details for ${b.epicKey}` : `Show details for ${b.epicKey}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggle(b.id);
-                            }}
-                          >
-                            {open ? 'Hide' : 'Details'}
-                          </button>
-                        </td>
-                      </>
-                    }
-                    detail={<RowDetail row={row} />}
-                  />
-                );
-              })}
-            </tbody>
-          </table>
+          <LedgerTable rows={data.rows} expanded={expanded} onToggle={toggle} firstColumn="Epic" />
+        </section>
+      )}
+
+      {data.historyRows.length > 0 && (
+        <section className="aw-card aw-table-wrap" aria-label="Past releases">
+          <LedgerTable rows={data.historyRows} expanded={expanded} onToggle={toggle} firstColumn="Past release" />
         </section>
       )}
 
@@ -434,5 +378,111 @@ function FragmentRow({
         </tr>
       )}
     </>
+  );
+}
+
+function LedgerTable({
+  rows,
+  expanded,
+  onToggle,
+  firstColumn,
+}: {
+  rows: LedgerRow[];
+  expanded: Set<string>;
+  onToggle: (id: string) => void;
+  firstColumn: string;
+}) {
+  return (
+    <table className="aw-table">
+      <thead>
+        <tr>
+          <th scope="col">{firstColumn}</th>
+          <th scope="col">Bet</th>
+          <th scope="col">Status / verdict</th>
+          <th scope="col">Effect (90% interval)</th>
+          <th scope="col">Grade</th>
+          <th scope="col">
+            <span className="aw-sr-only">Expand</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const b = row.bet;
+          const open = expanded.has(b.id);
+          const isRelease = releaseName(b.epicKey) !== b.epicKey;
+            const origin = isRelease ? null : originLabel(b.origin);
+          const verdict = row.verdict;
+          return (
+            <FragmentRow
+              key={b.id}
+              open={open}
+              onToggle={() => onToggle(b.id)}
+              summary={
+                <>
+                  <td>
+                    <div className="aw-epic-key">{releaseName(b.epicKey)}</div>
+                    <div className="aw-epic-summary">{isRelease && verdict ? `Released ${day(verdict.goLiveAt)}` : b.epicSummary}</div>
+                    {origin && <span className="aw-chip">{origin}</span>}
+                  </td>
+                  <td>
+                    <div>{b.metricName}</div>
+                    <div className="aw-muted aw-small">
+                      {b.origin === 'site'
+                        ? `${deltaLabel(b.direction, b.delta)} within ${b.windowDays} days · ${scopeLabel(b)}`
+                        : isRelease
+                          ? `Should rise no more than ${Math.round(b.delta * 100)}% in ${b.windowDays} days`
+                          : `Guardrail: bug reports should not rise more than ${Math.round(b.delta * 100)}% within ${b.windowDays} days · ${b.scopeType === 'product' ? 'all bug reports of the product' : scopeLabel(b)}`}
+                    </div>
+                  </td>
+                  <td>
+                    <span className={`aw-badge aw-badge-${row.badge.tone}`}>{row.badge.label}</span>
+                    {b.status === 'measuring' && row.daysOpen !== null && (
+                      <div className="aw-muted aw-small">{row.daysOpen === 0 ? 'Window opened today' : `Window opened ${row.daysOpen} day${row.daysOpen === 1 ? '' : 's'} ago`}</div>
+                    )}
+                  </td>
+                  <td>
+                    {verdict ? (
+                      <>
+                        <div>{verdict.effect === null ? 'Not estimated' : pct(verdict.effect)}</div>
+                        <div className="aw-muted aw-small">
+                          {verdict.lo === null || verdict.hi === null ? '' : `${pct(verdict.lo)} to ${pct(verdict.hi)}`}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="aw-muted">—</span>
+                    )}
+                  </td>
+                  <td>
+                    {verdict ? (
+                      <span className="aw-grade" title={verdict.gradeReason}>
+                        {verdict.grade}
+                      </span>
+                    ) : (
+                      <span className="aw-muted">—</span>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="aw-btn aw-btn-small"
+                      aria-expanded={open}
+                      aria-label={open ? `Hide details for ${b.epicKey}` : `Show details for ${b.epicKey}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggle(b.id);
+                      }}
+                    >
+                      {open ? 'Hide' : 'Details'}
+                    </button>
+                  </td>
+                </>
+              }
+              detail={<RowDetail row={row} />}
+            />
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

@@ -28,7 +28,7 @@ import { actionCheckMeasurability, actionDraftBet, actionFindPrecedents, actionG
 import type { JobRecord } from '../src/backend/storage/types';
 
 // ---------------------------------------------------------------------------
-// Fakes. No network. Data is a deterministic fixture, never shipped to the UI.
+// In-memory adapters with deterministic fixtures. No network.
 // ---------------------------------------------------------------------------
 
 function dayNumber(day: string): number {
@@ -56,19 +56,19 @@ function issue(key: string, fields: JiraIssue['fields']): JiraIssue {
   return { id: key, key, fields };
 }
 
-interface FakeJira extends JiraGateway {
+interface TestJira extends JiraGateway {
   comments: { issueKey: string; text: string }[];
   properties: { issueKey: string; key: string; value: unknown }[];
 }
 
-function fakeJira(opts: {
+function testJira(opts: {
   projectKey: string;
   epicKey: string;
   components: string[];
   changeDay: string;
   fixVersion?: { name: string; releaseDate: string } | null;
   issueComponents?: string[];
-}): FakeJira {
+}): TestJira {
   const components = opts.components;
   const issueComponents = opts.issueComponents ?? components;
   const epic = issue(opts.epicKey, {
@@ -89,8 +89,8 @@ function fakeJira(opts: {
     ...(opts.fixVersion ? { fixVersions: [{ name: opts.fixVersion.name, released: true, releaseDate: opts.fixVersion.releaseDate }] } : {}),
   });
   const project: JiraProject = { key: opts.projectKey, name: opts.projectKey, components };
-  const comments: FakeJira['comments'] = [];
-  const properties: FakeJira['properties'] = [];
+  const comments: TestJira['comments'] = [];
+  const properties: TestJira['properties'] = [];
   return {
     comments,
     properties,
@@ -208,7 +208,7 @@ const DRAFTED_AT = '2026-09-25T12:00:00.000Z';
 const AFTER_WINDOW = '2026-11-10T12:00:00.000Z';
 
 function projectCtx(now = DRAFTED_AT) {
-  const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search', 'Payments'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
+  const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search', 'Payments'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
   return makeCtx(jira, { now });
 }
 
@@ -229,7 +229,7 @@ describe('bet lifecycle', () => {
   });
 
   it('refuses a low-volume bet and says what to change instead', async () => {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Rare'], changeDay: GO_LIVE, issueComponents: ['Rare'] });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Rare'], changeDay: GO_LIVE, issueComponents: ['Rare'] });
     const ctx = makeCtx(jira);
     const result = await draftBet(ctx, EPIC);
     expect(result.bet.metricId).toBe('bug_inflow');
@@ -240,7 +240,7 @@ describe('bet lifecycle', () => {
   });
 
   it('revises a refused bet to a longer window and records the direction change', async () => {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Rare'], changeDay: GO_LIVE, issueComponents: ['Rare'] });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Rare'], changeDay: GO_LIVE, issueComponents: ['Rare'] });
     const ctx = makeCtx(jira);
     const first = await draftBet(ctx, EPIC);
     expect(first.bet.status).toBe('refused');
@@ -251,7 +251,7 @@ describe('bet lifecycle', () => {
   });
 
   it('accepts a rejected draft and refuses to accept a refused bet', async () => {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
     const ctx = makeCtx(jira, { settings: { autoAcceptBuiltin: false } });
     const drafted = await draftBet(ctx, EPIC);
     expect(drafted.bet.status).toBe('draft');
@@ -277,7 +277,7 @@ describe('bet lifecycle', () => {
 
 describe('measurement', () => {
   it('waits when no production deployment or released version exists', async () => {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search'], changeDay: GO_LIVE, fixVersion: null });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search'], changeDay: GO_LIVE, fixVersion: null });
     const ctx = makeCtx(jira);
     const { bet } = await draftBet(ctx, EPIC);
     const outcome = await measureBet(ctx, bet.id);
@@ -312,7 +312,7 @@ describe('measurement', () => {
     const stored = await ctx.store.getBet(bet.id);
     expect(stored?.goLivePrecision).toBe('release_date');
     // Write-back is real: issue property + comment were recorded by the gateway.
-    const jira = ctx.jira as FakeJira;
+    const jira = ctx.jira as TestJira;
     expect(jira.properties).toHaveLength(1);
     expect(jira.comments.length).toBeGreaterThan(0);
     // Imported public bets are never written back to Jira; this one is a site bet so it is.
@@ -329,7 +329,7 @@ describe('measurement', () => {
   });
 
   it('returns not_applicable for a draft bet', async () => {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE, fixVersion: { name: '2.0.0', releaseDate: GO_LIVE } });
     const ctx = makeCtx(jira, { settings: { autoAcceptBuiltin: false } });
     const { bet } = await draftBet(ctx, EPIC);
     expect(bet.status).toBe('draft');
@@ -357,7 +357,7 @@ describe('release history backfill', () => {
   }
 
   it('measures a historical release and stores a read-only verdict', async () => {
-    const ctx = makeCtx(fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search'], changeDay: GO_LIVE }), { now: AFTER_WINDOW });
+    const ctx = makeCtx(testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout', 'Search'], changeDay: GO_LIVE }), { now: AFTER_WINDOW });
     const release: HistoryRelease = {
       storeProjectKey: 'pjd:JRASERVER',
       jiraProjectKey: 'JRASERVER',
@@ -382,12 +382,12 @@ describe('release history backfill', () => {
     expect(bet?.projectKey).toBe('pjd:JRASERVER');
     expect(bet?.goLivePrecision).toBe('release_date');
     expect(outcome.verdict.gradeReason).toContain('Public Jira Dataset');
-    // §6.6 — a release nobody bet on never gets Hit/Partial/Miss; only the guardrail vocabulary.
+    // a release nobody bet on never gets Hit/Partial/Miss; only the guardrail vocabulary.
     expect(['Within guardrail', 'Raised bug reports', "Can't tell"]).toContain(outcome.verdict.verdict);
   });
 
   it('skips a release whose window is still open', async () => {
-    const ctx = makeCtx(fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE }));
+    const ctx = makeCtx(testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE }));
     const outcome = await measureHistoryRelease(ctx, {
       betId: 'pjd:JRASERVER:11',
       release: { storeProjectKey: 'pjd:JRASERVER', jiraProjectKey: 'JRASERVER', versionId: '11', versionName: '8.21.0', releaseDate: '2026-11-01', components: ['Checkout'] },
@@ -509,7 +509,7 @@ describe('The Public Jira Dataset', () => {
     expect(plan.note).toContain('fallback');
   });
 
-  it('throws honestly when neither the primary nor the fallback qualifies', () => {
+  it('throws a clear error when neither the primary nor the fallback qualifies', () => {
     expect(() => planPublicDatasetImport(fixtureDataset({ primaryEmpty: true, includeMc: false }), '2026-11-10')).toThrow(/no eligible/i);
   });
 
@@ -522,7 +522,7 @@ describe('The Public Jira Dataset', () => {
   });
 
   it('imports the dataset as read-only bets and never writes to Jira', async () => {
-    const ctx = makeCtx(fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE }));
+    const ctx = makeCtx(testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Checkout'], changeDay: GO_LIVE }));
     const dataset = fixtureDataset();
     const job: JobRecord = {
       id: 'public-dataset-test',
@@ -543,8 +543,8 @@ describe('The Public Jira Dataset', () => {
     const bets = await ctx.store.listBets();
     expect(bets).toHaveLength(2);
     expect(bets.every((b) => b.projectKey.startsWith('pjd:'))).toBe(true);
-    expect((ctx.jira as FakeJira).properties).toHaveLength(0);
-    expect((ctx.jira as FakeJira).comments).toHaveLength(0);
+    expect((ctx.jira as TestJira).properties).toHaveLength(0);
+    expect((ctx.jira as TestJira).comments).toHaveLength(0);
     const audit = await ctx.store.listAudit(10);
     expect(audit.some((a) => a.action === 'public_dataset_import_done')).toBe(true);
   });
@@ -575,6 +575,7 @@ describe('Outcome Ledger', () => {
       createdBy: PUBLIC_DATASET_ACTOR,
       status: 'closed',
     });
+    await ctx.store.saveVerdict({ ...(await ctx.store.getVerdict(bet.id))!, betId: 'pjd:JRASERVER:10', verdict: 'Within guardrail' });
     const ledger = await buildLedger(ctx, { allProjects: true, months: 24 });
     expect(ledger.summary.measured).toBe(1);
     expect(ledger.rows.every((r) => r.bet.projectKey !== 'pjd:JRASERVER')).toBe(true);
@@ -582,6 +583,8 @@ describe('Outcome Ledger', () => {
     expect(ledger.attribution).toContain('The Public Jira Dataset');
     expect(ledger.attribution).toContain('CC BY 4.0');
     expect(ledger.attribution).toContain('No company endorses Afterward');
+    expect(ledger.historyRows).toHaveLength(1);
+    expect(ledger.historyRows.every((r) => r.verdict !== null && r.nextStep === null)).toBe(true);
   });
 });
 
@@ -742,7 +745,7 @@ describe('flag bet from draft to verdict', () => {
   }
 
   async function run(arms: [string, number, number][], canReadHistory = true) {
-    const jira = fakeJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Website'], changeDay: '2026-12-16', fixVersion: { name: 'Website 1.0', releaseDate: '2026-12-16' } });
+    const jira = testJira({ projectKey: PROJECT, epicKey: EPIC, components: ['Website'], changeDay: '2026-12-16', fixVersion: { name: 'Website 1.0', releaseDate: '2026-12-16' } });
     const getIssue = jira.getIssue.bind(jira);
     jira.getIssue = async (key) => {
       const issue = await getIssue(key);

@@ -167,7 +167,7 @@ export function customScoreSeries(issues: readonly JiraIssueLite[], fromDay: str
 }
 
 /**
- * Choose the comparison (control) metrics for synthetic control: other components or request types
+ * Choose the comparison (control) metrics for weighted control: other components or request types
  * in the same project that the graph says were NOT touched in the window.
  * Returns up to `maxControls` scoped series with their own ids and daily values.
  */

@@ -1,7 +1,7 @@
 {
   "model": {
     "title": "Afterward public backtest — every release, every verdict",
-    "generatedAt": "2026-12-16T10:06:07.690Z",
+    "generatedAt": "2026-12-17T15:11:40.008Z",
     "sourceLabel": "The Public Jira Dataset (Atlassian's own public Jira, Server/DC projects)",
     "sourceUrl": "https://zenodo.org/records/15719919",
     "attribution": "The Public Jira Dataset — Lloyd Montgomery, Clara Lüders, Walid Maalej. An Alternative Issue Tracking Dataset of Public Jira Repositories (MSR 2022) https://arxiv.org/abs/2201.08368. Data: https://zenodo.org/records/15719919 (DOI 10.5281/zenodo.15719919), CC BY 4.0. Real public Jira history, read-only. No company endorses Afterward. No stock price or revenue is shown next to a release.",

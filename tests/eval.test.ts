@@ -69,7 +69,7 @@ describe('agent eval harness', () => {
     expect(problems.join(' ')).toContain('missing provenance');
   });
 
-  it('rejects a fabricated site URL as provenance', () => {
+  it('rejects an invalid site URL as provenance', () => {
     const { problems } = parseScenarios({
       schemaVersion: 1,
       site: 'https://example.atlassian.net',

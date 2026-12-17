@@ -8,3 +8,4 @@ src/frontend/dist/
 .DS_Store
 backtest/out/
 /data/
+static/hello-world/build/

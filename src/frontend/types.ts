@@ -195,7 +195,7 @@ export interface LedgerSummary {
   headline: string;
 }
 
-/** §9 — separate group for real public/backfilled releases in guardrail mode. */
+/** separate group for real public/backfilled releases in guardrail mode. */
 export interface LedgerHistoryGroup {
   total: number;
   withinGuardrail: number;
@@ -209,10 +209,11 @@ export interface LedgerView {
   projectKey: string | null;
   projectName?: string;
   today: string;
-  /** §9 combined header: bets group · past-releases guardrail group. */
+  /** Combined header: bets group · past-releases guardrail group. */
   header: string;
   summary: LedgerSummary;
   history: LedgerHistoryGroup;
+  historyRows: LedgerRow[];
   rows: LedgerRow[];
   importedProjects: { projectKey: string; label: string; source: 'public-dataset' | 'apache'; count: number; measured: number }[];
   attribution: string;

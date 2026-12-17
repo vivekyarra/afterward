@@ -50,7 +50,7 @@ function dailyVariance(baseline: readonly SeriesPoint[], kind: 'count' | 'contin
 }
 
 /**
- * §6.8 — bet-time power check from real baseline variance.
+ * bet-time power check from real baseline variance.
  * MDE = (z0.95 + z0.80) × sd × sqrt(1/B + 1/W) / mean, with B = max(28, 2W).
  */
 export function checkMeasurability(input: MeasurabilityInput): MeasurabilityResult {

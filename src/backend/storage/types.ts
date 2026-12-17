@@ -1,7 +1,7 @@
 import type { Direction, Grade, GuardrailInput, MetricKind, Verdict, VerdictResult } from '../../../engine';
 
 export type BetStatus = 'draft' | 'accepted' | 'rejected' | 'refused' | 'measuring' | 'closed';
-/** Bet verdicts plus guardrail-mode history verdicts (§6.6). History releases never get Hit/Partial/Miss. */
+/** Bet verdicts plus guardrail-mode history verdicts. History releases never get Hit/Partial/Miss. */
 export type VerdictName = Verdict;
 
 export interface BetRecord {

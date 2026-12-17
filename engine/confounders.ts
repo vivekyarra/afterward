@@ -34,7 +34,7 @@ export interface ConfounderWindow {
 }
 
 /**
- * §6.5 — score = overlap × time proximity.
+ * score = overlap × time proximity.
  * Inside [goLive, goLive + window) => 1.0; within 3 days of either edge => 0.5.
  */
 export function scoreConfounder(candidate: ConfounderCandidate, window: ConfounderWindow): ScoredConfounder | null {

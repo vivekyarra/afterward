@@ -23,7 +23,7 @@ export interface PreparedSeries {
 }
 
 export interface CounterfactualFit {
-  method: 'synthetic_control' | 'interrupted_time_series';
+  method: 'weighted_control' | 'interrupted_time_series';
   weights: number[];
   fittedBaseline: number[];
   fittedWindow: number[];
@@ -183,12 +183,12 @@ export interface SeriesFitInput {
 }
 
 /**
- * Fit the counterfactual on the baseline (synthetic control lite: non-negative
+ * Fit the counterfactual on the baseline (weighted control group: non-negative
  * weights over deseasonalized control series). Falls back to deseasonalized
  * interrupted time series when no usable controls exist.
  */
 export function fitCounterfactual(input: SeriesFitInput): CounterfactualFit & { series: PreparedSeries } {
-  const fake: MeasurementInput = {
+  const draft: MeasurementInput = {
     bet: {
       metricId: 'fit',
       kind: 'continuous',
@@ -202,7 +202,7 @@ export function fitCounterfactual(input: SeriesFitInput): CounterfactualFit & { 
     goLivePrecision: 'release_date',
     baselineDays: input.baselineDays,
   };
-  const series = validateBetWindow(fake);
+  const series = validateBetWindow(draft);
   const { days, baselineDays, windowDays } = series;
   const baseDays = days.slice(0, baselineDays);
   const windowDaysArr = days.slice(baselineDays);
@@ -253,13 +253,13 @@ export function fitCounterfactual(input: SeriesFitInput): CounterfactualFit & { 
     weights = weights.map((w) => (w < 1e-9 ? 0 : w));
   }
   const totalWeight = weights.reduce((a, b) => a + b, 0);
-  const useSynthetic = usable.length > 0 && weights.some((w) => w > 0) && totalWeight > 1e-8;
+  const useControls = usable.length > 0 && weights.some((w) => w > 0) && totalWeight > 1e-8;
 
   let fittedBaseline: number[] = [];
   let fittedWindow: number[] = [];
   const controlsUsed: { id: string; name?: string; weight: number }[] = [];
 
-  if (useSynthetic) {
+  if (useControls) {
     fittedBaseline = baseDays.map((day, i) => {
       let v = 0;
       for (let k = 0; k < usable.length; k++) v += weights[k]! * usable[k]!.baseD[i]!;
@@ -292,8 +292,8 @@ export function fitCounterfactual(input: SeriesFitInput): CounterfactualFit & { 
   const baselineMaPE = ape / baselineDays;
 
   return {
-    method: useSynthetic ? 'synthetic_control' : 'interrupted_time_series',
-    weights: useSynthetic ? weights : [],
+    method: useControls ? 'weighted_control' : 'interrupted_time_series',
+    weights: useControls ? weights : [],
     fittedBaseline,
     fittedWindow,
     baselineMaPE: Number.isFinite(baselineMaPE) ? baselineMaPE : null,
@@ -308,7 +308,7 @@ export interface EffectEstimate {
   hi: number;
   observedTotal: number;
   counterfactualTotal: number;
-  method: 'synthetic_control' | 'interrupted_time_series';
+  method: 'weighted_control' | 'interrupted_time_series';
   baselineMaPE: number | null;
   controlsUsed: { id: string; name?: string; weight: number }[];
   baselineDays: number;

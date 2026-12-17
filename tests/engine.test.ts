@@ -138,19 +138,19 @@ describe('NNLS', () => {
 });
 
 describe('outcome engine — verdicts', () => {
-  it('detects a Hit when the synthetic control shows a clean +15% lift', () => {
+  it('detects a Hit when the weighted control shows a clean +15% lift', () => {
     const { input } = scenario({ lift: 0.15, targetDelta: 0.1 });
     const r = computeVerdict(input);
     expect(r.verdict).toBe('Hit');
     expect(r.effect).toBeGreaterThan(0.13);
     expect(r.effect).toBeLessThan(0.17);
     expect(r.lo!).toBeGreaterThan(0.1);
-    expect(r.counterfactual.method).toBe('synthetic_control');
+    expect(r.counterfactual.method).toBe('weighted_control');
     expect(r.counterfactual.controlsUsed.length).toBe(2);
     expect(r.grade).toBe('A');
     expect(r.headline).toMatch(/^Hit · \+1[0-9]\.[0-9]% \(A\)$/);
     expect(r.explanation).toContain('90% interval');
-    expect(r.explanation).toContain('synthetic control');
+    expect(r.explanation).toContain('weighted control');
     expect(r.windowFrom).toBe(GO_LIVE);
     expect(r.windowTo).toBe(addDays(GO_LIVE, 13));
   });
@@ -400,7 +400,7 @@ describe('outcome engine — verdicts', () => {
   });
 });
 
-describe('confounders (§6.5)', () => {
+describe('confounders', () => {
   const window = { goLiveDay: GO_LIVE, windowDays: 14 };
   const base: Omit<ConfounderCandidate, 'ref' | 'at' | 'overlapReasons'> = { title: 'Other change', kind: 'work_item' };
 
@@ -457,10 +457,10 @@ describe('confounders (§6.5)', () => {
   });
 });
 
-describe('confidence grade (§6.7)', () => {
+describe('confidence grade', () => {
   const strong = {
     baselineMaPE: 0.03,
-    method: 'synthetic_control' as const,
+    method: 'weighted_control' as const,
     goLivePrecision: 'deployment' as const,
     lowConfounders: 0,
     moderateConfounders: 0,
@@ -480,7 +480,7 @@ describe('confidence grade (§6.7)', () => {
   });
 });
 
-describe('measurability check (§6.8)', () => {
+describe('measurability check', () => {
   const start = '2026-01-01';
   const lowVolume = series(start, 28, (i) => ([1, 1, 0, 1, 1, 1, 0][i % 7] ?? 0)); // ~5/week
   const highVolume = series(start, 28, (i) => 2000 + ([40, -30, 25, -45, 10, -20, 20][i % 7] ?? 0)); // ~14,000/week
@@ -604,7 +604,7 @@ describe('property-based engine invariants', () => {
 });
 
 // ---------------------------------------------------------------------------
-// §6.6 — guardrail-mode history verdicts (backfilled / public releases)
+// guardrail-mode history verdicts (backfilled / public releases)
 // ---------------------------------------------------------------------------
 
 describe('history guardrail verdicts', () => {
