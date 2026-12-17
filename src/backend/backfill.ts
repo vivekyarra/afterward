@@ -4,13 +4,14 @@ import {
   baselineLength,
   computeHistoryVerdict,
   DEFAULT_HISTORY_MARGIN,
+  type CalibratedForecast,
   type ControlSeries,
   type SeriesPoint,
 } from '../../engine';
 import { fillDays, getSeries, metricIdFor, type MetricSpec } from './metrics/fetch';
 import { degradeVerdict, historyVerdictResult } from './measure-utils';
 import type { Ctx } from './ports';
-import type { JobRecord, VerdictRecord } from './storage/types';
+import type { BetRecord, JobRecord, VerdictRecord } from './storage/types';
 import { controlComponentsFor } from './measure';
 
 /**
@@ -43,6 +44,8 @@ export interface HistoryRelease {
 export interface HistoryProvider {
   seriesFor(components: string[], fromDay: string, toDay: string, scope?: 'product' | 'components'): Promise<SeriesPoint[]>;
   allComponents(): Promise<string[]>;
+  /** Calibrated forecast for a product-level release, when the product has a long history. */
+  forecast?(day: string): CalibratedForecast | null;
 }
 
 export type HistoryOutcome =
@@ -68,12 +71,14 @@ export async function measureHistoryRelease(
     rationale: string;
     /** Admin guardrail margin. Defaults to 25%. */
     margin?: number;
+    /** Measure again and update the stored verdict when this release was measured before. */
+    replace?: boolean;
   },
 ): Promise<HistoryOutcome> {
   const { release, provider } = input;
   if (input.betId.length > 64) throw new Error(`Bet id ${input.betId} is longer than 64 characters`);
   const existing = await ctx.store.getBet(input.betId);
-  if (existing) return { measured: false, skipped: 'already measured' };
+  if (existing && !input.replace) return { measured: false, skipped: 'already measured' };
   const todayDay = ctx.now().toISOString().slice(0, 10);
   const goLiveDay = release.releaseDate.slice(0, 10);
   const windowToDay = addDays(goLiveDay, BACKFILL_WINDOW_DAYS - 1);
@@ -113,11 +118,13 @@ export async function measureHistoryRelease(
     margin: input.margin ?? BACKFILL_DELTA,
     overlappingRelease: release.overlappingRelease ?? null,
     seasonalNote: release.seasonalNote ?? null,
+    forecast: scope === 'product' ? (provider.forecast?.(goLiveDay) ?? null) : null,
   });
+  const measuredFrom = rawResult.baselineFrom;
   const result = degradeVerdict(historyVerdictResult(rawResult), input.degradeReason, 'History measurement limits');
   const now = ctx.now().toISOString();
   const betId = input.betId;
-  await ctx.store.insertBet({
+  const bet: BetRecord = {
     id: betId,
     epicKey: input.epicKey,
     epicId: betId,
@@ -145,18 +152,20 @@ export async function measureHistoryRelease(
     goLiveAt: `${goLiveDay}T00:00:00.000Z`,
     goLivePrecision: 'release_date',
     goLiveSource: `release date of ${release.versionName}`,
-    baselineFrom: fromDay,
+    baselineFrom: measuredFrom,
     windowFrom: goLiveDay,
     windowTo: windowToDay,
     flagKey: null,
     cohortMetricKind: null,
     progress: null,
-  });
+  };
+  if (existing) await ctx.store.updateBet(betId, { baselineFrom: bet.baselineFrom, draftRationale: bet.draftRationale });
+  else await ctx.store.insertBet(bet);
   await ctx.store.saveMeasurement({
     betId,
     goLiveAt: `${goLiveDay}T00:00:00.000Z`,
     goLivePrecision: 'release_date',
-    baselineFrom: fromDay,
+    baselineFrom: measuredFrom,
     windowTo: windowToDay,
     method: result.method,
     updatedAt: now,

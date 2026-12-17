@@ -30,7 +30,9 @@ import {
   type GuardrailInput,
   type MeasurementInput,
   type SeriesPoint,
+  pooledEffect,
 } from '../engine';
+import { loadBundledPublicDataset, publicDatasetCalibrator } from '../src/backend/public-dataset';
 
 const GO_LIVE = '2026-01-29'; // baseline starts 2026-01-01 for window 14
 
@@ -732,5 +734,50 @@ describe('flag cohort bets on a site with no history', () => {
     const r = verdictFor([12, 9], [11, 3]);
     expect(r.verdict).toBe("Can't tell");
     expect(r.explanation).toContain('12 with the change');
+  });
+});
+
+describe('calibrated forecast on real public history', () => {
+  const dataset = loadBundledPublicDataset();
+  const calibrator = publicDatasetCalibrator(dataset, ['JRASERVER', 'CONFSERVER']);
+
+  it('gives a 90% range that is right about 90% of the time on weeks with no release', () => {
+    const check = calibrator.check('2016-01-01', DEFAULT_HISTORY_MARGIN);
+    expect(check.weeks).toBeGreaterThan(300);
+    expect(check.coverage).toBeGreaterThan(0.89);
+    expect(check.coverage).toBeLessThan(0.95);
+    expect(check.falseAlarms).toBeLessThan(0.02);
+  });
+
+  it('uses only weeks that ended before the release', () => {
+    const cut = { ...dataset, projects: dataset.projects.map((p) => ({ ...p, bugDays: p.bugDays.filter(([d]) => d <= '2019-03-31') })) };
+    const early = publicDatasetCalibrator(cut, ['JRASERVER', 'CONFSERVER']);
+    expect(early.forecast('JRASERVER', '2019-02-11')).toEqual(calibrator.forecast('JRASERVER', '2019-02-11'));
+  });
+
+  it('adjusts for the December slowdown', () => {
+    expect(calibrator.forecast('CONFSERVER', '2020-12-08')?.holidayAdjusted).toBe(true);
+    expect(calibrator.forecast('CONFSERVER', '2020-06-01')?.holidayAdjusted).toBe(false);
+  });
+
+  it('returns nothing for an unknown product or too little history', () => {
+    expect(calibrator.forecast('NOPE', '2020-06-01')).toBeNull();
+    expect(calibrator.forecast('JRASERVER', '2012-06-01')).toBeNull();
+  });
+});
+
+describe('combined effect of many releases', () => {
+  const items = (effect: number) => Array.from({ length: 24 }, (_, i) => ({ day: addDays('2019-01-10', i * 31), effect: effect + (i % 2 ? 0.2 : -0.2) }));
+
+  it('narrows the range as releases add up', () => {
+    const pooled = pooledEffect(items(0))!;
+    expect(pooled.lo).toBeLessThan(0);
+    expect(pooled.hi).toBeLessThan(0.1);
+    expect(pooled.releases).toBe(24);
+  });
+
+  it('finds a real average rise and needs at least ten releases', () => {
+    expect(pooledEffect(items(0.4))!.lo).toBeGreaterThan(0.25);
+    expect(pooledEffect(items(0).slice(0, 5))).toBeNull();
   });
 });

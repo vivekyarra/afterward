@@ -598,6 +598,21 @@ describe('agent actions', () => {
     expect(result.summary).toMatch(/within 21 days/);
   });
 
+  it('gives one verdict for all past releases together, and measuring again does not duplicate them', async () => {
+    const ctx = projectCtx();
+    for (let i = 0; i < 2; i++) {
+      const job = await startPublicDatasetImportJob(ctx);
+      expect((await runPublicDatasetImport(ctx, job.id)).status).toBe('done');
+    }
+    const ledger = await buildLedger(ctx, { allProjects: true, months: 24 });
+    expect(ledger.history.total).toBe(55);
+    expect(ledger.history.average?.releases).toBe(55);
+    expect(ledger.history.average?.verdict).toBe('Within guardrail');
+    const answer = await actionGetVerdict(ctx, { epicKey: 'all past releases' });
+    expect(answer.found).toBe(true);
+    expect(answer.summary).toContain('55 past releases together: Within guardrail');
+  });
+
   it('asks for a key instead of guessing', async () => {
     const ctx = projectCtx();
     const result = await actionDraftBet(ctx, {});

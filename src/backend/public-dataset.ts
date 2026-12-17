@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { addDays, DEFAULT_HISTORY_MARGIN, type SeriesPoint } from '../../engine';
+import { addDays, createCalibrator, DEFAULT_HISTORY_MARGIN, type Calibrator, type SeriesPoint } from '../../engine';
 import bundledDataset from './data/public-jira-history.json';
 import {
   isBackfillDetail,
@@ -512,9 +512,23 @@ export function planPublicDatasetImport(
   };
 }
 
+/** One calibrator for all products in the dataset, so each can learn from the other's quiet weeks. */
+export function publicDatasetCalibrator(dataset: PublicDatasetFile, projectKeys: readonly string[]): Calibrator {
+  return createCalibrator(
+    dataset.projects
+      .filter((p) => projectKeys.includes(p.projectKey))
+      .map((p) => ({
+        id: p.projectKey,
+        days: p.bugDays,
+        releaseDays: p.versions.filter((v) => v.released && v.releaseDate && isFeatureRelease(v.name)).map((v) => v.releaseDate!),
+      })),
+    PUBLIC_DATASET_WINDOW_DAYS,
+  );
+}
+
 /** Daily bug-inflow series for one project, zero-filled over [fromDay, toDay].
  *  `scope: 'product'` returns all new bug reports of the product; `'components'` sums the named components. */
-export function publicDatasetProvider(project: PublicDatasetProject): HistoryProvider {
+export function publicDatasetProvider(project: PublicDatasetProject, calibrator?: Calibrator): HistoryProvider {
   const byComponent = new Map(project.components.map((c) => [c.name, c.days]));
   const volume = (name: string) => (byComponent.get(name) ?? []).reduce((s, [, n]) => s + n, 0);
   const allComponents = [...project.components].map((c) => c.name).sort((a, b) => volume(b) - volume(a) || a.localeCompare(b));
@@ -522,6 +536,7 @@ export function publicDatasetProvider(project: PublicDatasetProject): HistoryPro
     async allComponents() {
       return allComponents;
     },
+    forecast: (day) => calibrator?.forecast(project.projectKey, day) ?? null,
     async seriesFor(components, from, to, scope = 'components') {
       const counts = new Map<string, number>();
       const add = (day: string, count: number) => {
@@ -569,7 +584,7 @@ export interface PublicDatasetImportDetail extends BackfillJobDetail {
 export async function startPublicDatasetImportJob(ctx: Ctx): Promise<JobRecord> {
   if (!bundledPublicDatasetReady()) {
     throw new PublicDatasetError(
-      'The Public Jira Dataset summary has not been generated in this build. Run `npm run dataset:export` against the Zenodo dump (see docs/DATA-HANDLING.md), or use the Apache history option. No simulated data is ever substituted.',
+      'The Public Jira Dataset summary has not been generated in this build. Run `npm run dataset:export` against the Zenodo dump (see docs/DATA-HANDLING.md), or use the Apache history option.',
     );
   }
   const now = ctx.now().toISOString();
@@ -621,6 +636,7 @@ export async function runPublicDatasetImport(
 
     // Group releases by project, measure each one with its own project's provider.
     const projectByKey = new Map(dataset.projects.map((p) => [p.projectKey, p]));
+    const calibrator = publicDatasetCalibrator(dataset, plan.projects.map((p) => p.projectKey));
     const summary = detail.summary;
     let done = 0;
     const measuredReleases: HistoryRelease[] = [];
@@ -631,7 +647,7 @@ export async function runPublicDatasetImport(
         done += 1;
         continue;
       }
-      const provider = publicDatasetProvider(project);
+      const provider = publicDatasetProvider(project, calibrator);
       const sourceName = project.repo === 'Mojang' ? 'Minecraft' : project.repo === 'Jira' ? "Atlassian's public Jira" : project.repo;
       const publicRelease: HistoryRelease = {
         storeProjectKey: release.storeProjectKey,
@@ -654,6 +670,7 @@ export async function runPublicDatasetImport(
           provider,
           actor: PUBLIC_DATASET_ACTOR,
           margin: ctx.settings.historyMargin,
+          replace: true,
           degradeReason:
             'Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available',
           rationale: `Real public history from The Public Jira Dataset (Montgomery, Lüders & Maalej, MSR 2022; CC BY 4.0; zenodo.org/records/15719919), read-only. Version "${release.versionName}" of ${sourceName} ${release.projectKey} was released ${release.releaseDate}. Product-level guardrail: a release should not raise bug reports by more than ${Math.round((ctx.settings.historyMargin ?? DEFAULT_HISTORY_MARGIN) * 100)}% within ${PUBLIC_DATASET_WINDOW_DAYS} days, measured across all new bug reports of the product. No target or intent is invented. No stock price or revenue is shown; no company endorses Afterward.`,

@@ -11,12 +11,12 @@ Afterward turns a Jira epic into a bet, measures it after release, and writes th
 [![CI](https://github.com/vivekyarra/afterward/actions/workflows/ci.yml/badge.svg)](https://github.com/vivekyarra/afterward/actions/workflows/ci.yml)
 ![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-0052CC)
 ![Teamwork Graph](https://img.shields.io/badge/Teamwork_Graph-2_connectors_·_3_queries-6554C0)
-![Rovo agent](https://img.shields.io/badge/Rovo_agent-29%2F30_live_answers_passed-36B37E)
-![Tests](https://img.shields.io/badge/tests-92_passing-36B37E)
+![Rovo agent](https://img.shields.io/badge/Rovo_agent-30%2F30_live_answers_passed-36B37E)
+![Tests](https://img.shields.io/badge/tests-99_passing-36B37E)
 
 **[Install on your Jira site](https://developer.atlassian.com/console/install/75e2c0ea-b396-4980-aab8-edfb67e6e2b5?signature=AYABeK1tus4ohjoAZKXsXKu45nAAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB4YScHWunevFvjD4SqKlfwQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBtV9472RSuYuXFg6gIBEIA7XcPQruhFl7%2BRCGzCYKsqBRxrjxghQM8EROaLpNinyqY8rgNICKvqhycgrUO2CYGOQoSlnV5xuUaczzwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFBQUej7v3bAgpWhqpVzM53AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMnDSP6G6gwB8oYiFNAgEQgDvybb2cLOvvzYa3o0LHrpFf%2FXclkeKjemEkXGKFnJa5KKr7jVyShbOnbGaniF58%2BX%2BlpUHi2%2B2pvIy47QAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAV1j8%2BwKQ6BWy4lSy5rUDcwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzjSKP%2BgwiyL7xYCkgCARCAO7e2kGecYBTi1V%2FgCxf0I%2B%2Br5X%2BWnYscovUWIJjjr%2FU5NgDlieKNWmcmstq4nJXp0psYBZf8vadaBH0wAgAAAAAMAAAQAAAAAAAAAAAAAAAAADyJhC%2Fvao%2F9V%2BZk7G3gTPL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIZQJHcNdiA7KlzodhDmrhB7sfg9Chy%2FL0MWizxxKFaqtydaEy36%2B07GZMgFh5%2B41Xlbmn2%2F2aMggmOd2Ue7c40efk%3D&product=jira)** · **[Website](https://vivekyarra.github.io/afterward-site/)** · **[See 55 real verdicts](docs/backtest/ledger.md)**
 
-Built for **Codegeist 2026** · Apps for Software Teams · Teamwork Graph · Rovo agent
+Built for **Codegeist 2026** · Apps for Software Teams · Teamwork Graph
 
 </div>
 
@@ -27,9 +27,10 @@ Built for **Codegeist 2026** · Apps for Software Teams · Teamwork Graph · Rov
 Jira knows everything about how work gets done, and nothing about whether it helped. An epic closes, the
 team celebrates, and the next one starts. Months later nobody can say which releases made a difference.
 
-It happens to the best teams. We ran Afterward over 55 real Jira Server and Confluence Server releases from
-public data. After **Jira Server 8.0.0**, bug reports ran **77% above what was expected** (90% interval +35% to +115%). That answer had
-been sitting in Jira all along. Nobody had an easy way to ask.
+Teams guess instead. *"Do our releases bring more bug reports?"* We asked Afterward that question about **55 real
+Jira Server and Confluence Server releases**, from public data. The answer is **no**: in the four weeks after a
+release, bug reports averaged **1.8% below the forecast** (90% range −7.3% to +4.0%). The data had been in Jira for
+years. Nobody had an easy way to ask.
 
 ### Who it's for
 
@@ -61,10 +62,11 @@ been sitting in Jira all along. Nobody had an easy way to ask.
 
 | What we ran | Result |
 |---|---|
-| **55 real releases** of Jira Server and Confluence Server, measured on our live Jira site | 20 within guardrail, 7 raised bug reports, 28 can't tell. [Every verdict](docs/backtest/ledger.md) |
-| **30 real questions** to the live Rovo agent, with every number checked against the record | **29 of 30 passed.** [Every answer](eval/scenarios.json) |
+| **55 real releases** of Jira Server and Confluence Server, measured on our live Jira site | **Together: within guardrail.** Bug reports averaged −1.8% against the forecast (90% range −7.3% to +4.0%). One by one, 15 are clear and 40 are too close to call. [Every verdict](docs/backtest/ledger.md) |
+| **30 real questions** to the live Rovo agent, with every number checked against the record | **30 of 30 passed.** [Every answer](eval/scenarios.json) |
 | **Live bet #1** on [our own website](https://vivekyarra.github.io/afterward-site/), running as a 50/50 feature flag test | The target was recorded in Jira before the flag was switched on. Window: 16 to 21 December 2026 |
-| **92 automated tests** over the engine, the backend and the agent checks | Passing on every commit |
+| **400 weeks with no release**, where the right answer is "no change" | The 90% range was right **91.8%** of the time, with **1%** false alarms |
+| **99 automated tests** over the engine, the backend and the agent checks | Passing on every commit |
 
 Reproduce it: `npm ci && npm run verify && npm run backtest`
 
@@ -75,7 +77,8 @@ Reproduce it: `npm ci && npm run verify && npm run backtest`
 | Can the AI make up a number? | No. A deterministic engine calculates every number. The agent only reads recorded results. |
 | Can a team move the goalposts? | The target and window are recorded before launch, and every change is in the audit log. |
 | What if something else caused the change? | Other releases, flags and incidents in the same area are scored. A strong overlap blocks the verdict. |
-| What if there isn't enough data? | You find out before you ship. After launch, the verdict is **Can't tell**, with the reason. |
+| How do you know the ranges are right? | They are set by the engine's own past accuracy, and a test checks this on every commit. |
+| What if there isn't enough data? | You find out before you ship. After launch, the verdict is **Can't tell**, and many small results can be combined into one clear answer. |
 | Who decides what happens next? | A person. Every next step waits for approval in Jira. |
 
 ## What makes it different
@@ -99,15 +102,20 @@ Afterward reads from the graph and writes back to it.
 | **Connector: Outcome Reports** | Adds each closed verdict to the graph as a document, so search and Rovo can find it |
 | **Connector: PostHog** | Adds feature flags to the graph and links them to the Jira work they belong to |
 
-The queries are in [`graph/queries/`](graph/queries/).
+![Graph Health on our live site](docs/screenshots/graph-health.png)
+
+**Graph Health** shows an admin which links are live on their site and what to connect next. The queries are in
+[`graph/queries/`](graph/queries/).
 
 ## Rovo agent
 
 The **Afterward** agent has five read-only actions: draft a bet, check
 measurability, get a verdict, find precedents and propose a next step.
 
-> **Did Confluence Server 7.14.0 raise bug reports?**
-> Yes, Confluence Server 7.14.0 raised bug reports by **+34.1%** (90% interval +5.7% to +59.2%).
+> **Do releases raise bug reports overall?**
+>
+> No, past releases do not typically raise bug reports overall. Across all 55 past releases, bug reports in the 28
+> days following a release averaged **−1.8%** against the forecast, with a 90% interval of **−7.3% to +4.0%**.
 
 ## Architecture
 
@@ -142,8 +150,8 @@ You need to be an admin of a Jira Cloud site. No keys or other setup are needed.
 2. Go to **Jira settings → Apps → Manage apps → Afterward → Configure** and select
    **Attach real public history (The Public Jira Dataset)**. It takes about a minute.
 3. Open any software project, select the **Outcome Ledger** tab (it may be under **More**) and tick
-   **All projects**. You'll see 55 real verdicts. Open **Details** on any of them.
-4. Open **Ask Rovo**, choose the **Afterward** agent and ask *"Did Jira Server 8.0.0 raise bug reports?"*
+   **All projects**. You'll see the combined verdict and 55 real releases. Open **Details** on any of them.
+4. Open **Ask Rovo**, choose the **Afterward** agent and ask *"Do releases raise bug reports overall?"*
 5. Open an epic, expand **Afterward** and select **Draft a bet**. A new site has little history, so Afterward
    will tell you what it needs to measure the bet.
 

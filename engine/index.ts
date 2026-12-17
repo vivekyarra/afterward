@@ -7,3 +7,4 @@ export * from './grade';
 export * from './measurability';
 export * from './verdict';
 export * from './history';
+export * from './calibrated';

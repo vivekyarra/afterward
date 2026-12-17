@@ -329,7 +329,8 @@ export function ratioEffect(observed: readonly number[], counterfactual: readonl
 
 /**
  * Effect = (observed − counterfactual) / counterfactual over the window.
- * 90% interval by moving-block bootstrap (block = 7 days) of baseline residuals.
+ * 90% interval by moving-block bootstrap (block = 7 days) of baseline residuals. Each repetition also
+ * redraws the baseline itself, so the range includes how well the baseline level is known.
  */
 export function estimateEffect(input: SeriesFitInput): EffectEstimate {
   const fit = fitCounterfactual(input);
@@ -343,6 +344,9 @@ export function estimateEffect(input: SeriesFitInput): EffectEstimate {
   const effects: number[] = [];
   const blocks = Math.ceil(windowDays / BOOTSTRAP_BLOCK_DAYS);
 
+  const baselineLevel = fit.fittedBaseline.reduce((a, b) => a + b, 0) / baselineDays;
+  const baselineBlocks = Math.ceil(baselineDays / BOOTSTRAP_BLOCK_DAYS);
+
   for (let rep = 0; rep < BOOTSTRAP_REPLICATES; rep++) {
     const draws: number[] = [];
     for (let b = 0; b < blocks; b++) {
@@ -351,10 +355,16 @@ export function estimateEffect(input: SeriesFitInput): EffectEstimate {
         draws.push(residuals[(start + j) % baselineDays]!);
       }
     }
+    let levelError = 0;
+    for (let b = 0; b < baselineBlocks; b++) {
+      const start = Math.floor(rng() * baselineDays);
+      for (let j = 0; j < BOOTSTRAP_BLOCK_DAYS; j++) levelError += residuals[(start + j) % baselineDays]!;
+    }
+    const level = baselineLevel > 0 ? Math.max(0, 1 + levelError / (baselineBlocks * BOOTSTRAP_BLOCK_DAYS) / baselineLevel) : 1;
     let obsTotal = 0;
     let cfTotal = 0;
     for (let t = 0; t < windowDays; t++) {
-      const cf = Math.max(0, counterfactual[t]! + draws[t]!);
+      const cf = Math.max(0, counterfactual[t]! * level + draws[t]!);
       cfTotal += cf;
       obsTotal += observed[t]!;
     }
@@ -379,7 +389,7 @@ export function estimateEffect(input: SeriesFitInput): EffectEstimate {
   };
 }
 
-export function summarizeCounterfactual(est: Pick<EffectEstimate, 'method' | 'baselineMaPE' | 'controlsUsed' | 'baselineDays' | 'windowDays'>): CounterfactualSummary {
+export function summarizeCounterfactual(est: CounterfactualSummary): CounterfactualSummary {
   return {
     method: est.method,
     controlsUsed: est.controlsUsed,

@@ -42,7 +42,7 @@ const EDGE_META: Record<EdgeKey, { label: string; scopes: string[]; impact: stri
   deployments: {
     label: 'Production deployments',
     scopes: ['read:graph:deployment:external', 'read:graph:commit:external', 'read:graph:issue:jira'],
-    impact: 'Go-live falls back to the release date, which caps confidence at B.',
+    impact: 'Go-live uses the feature flag start or the release date.',
     action: {
       title: 'Connect GitHub for Jira deployments',
       detail: 'Verdict precision goes from release-date to exact production go-live, and confidence can reach A.',
@@ -154,11 +154,17 @@ export function computeGraphHealth(
     scopes: EDGE_META[key].scopes,
     impact: EDGE_META[key].impact,
   }));
-  const missing = edges.filter((e) => !e.present);
-  const missingScopes = [...new Set(missing.filter((e) => e.key !== 'incidents').flatMap((e) => e.scopes))];
+  // No links is normal on a new site. Scopes are reported only when the graph refused a read.
+  const refused = probes
+    .flatMap((p) => [p.footprint, p.confounders, p.whoCares])
+    .some((r) => r.degraded && /scope|permission|unauthori[sz]ed|forbidden|\b40[13]\b/i.test(r.degradedReason ?? ''));
+  const liveScopes = new Set(edges.filter((e) => e.present).flatMap((e) => e.scopes));
+  const missingScopes = refused ? [...new Set(edges.filter((e) => !e.present).flatMap((e) => e.scopes))].filter((s) => !liveScopes.has(s)) : [];
 
-  // Priority: deployments > commits > flags > components > versions > goals/teams > incidents.
-  const priority: EdgeKey[] = ['deployments', 'commits', 'flags', 'components', 'versions', 'goals', 'teams', 'incidents'];
+  // A linked flag already gives an exact start, so deployments matter less once flags are live.
+  const priority: EdgeKey[] = counts.flags > 0
+    ? ['commits', 'components', 'versions', 'goals', 'teams', 'deployments', 'incidents']
+    : ['deployments', 'commits', 'flags', 'components', 'versions', 'goals', 'teams', 'incidents'];
   let topAction: TopAction;
   if (unprobed) {
     topAction = {
@@ -194,8 +200,7 @@ export function computeGraphHealth(
   const reasons = [...new Set(probes.flatMap((p) => [p.footprint, p.confounders, p.whoCares]).filter((r) => r.degraded).map((r) => r.degradedReason))];
   for (const reason of reasons) if (reason) notes.push(reason);
   const degraded = probes.filter((p) => p.footprint.source === 'rest').length;
-  if (degraded > 0) notes.push(`${degraded} of ${probes.length} probed epics used the REST fallback because the graph read returned no data. Missing scopes return empty results silently, so check the Query Builder registrations and admin-approved scopes.`);
-  notes.push('A missing scope returns empty results rather than an error. If an edge you expect is marked missing, confirm the scope is in the manifest and approved by a site admin.');
+  if (degraded > 0) notes.push(`${degraded} of ${probes.length} probed epics used the REST fallback because the graph read returned no data.`);
 
   return {
     checkedAt,

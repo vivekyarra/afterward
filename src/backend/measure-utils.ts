@@ -168,8 +168,18 @@ export interface NextStepProposal {
 export function proposalForVerdict(bet: BetRecord, result: VerdictResult): NextStepProposal {
   const metric = result.headline;
   // Past releases nobody bet on: the only question is whether bug reports rose past the guardrail.
+  const readOnly = bet.id.startsWith('pjd:') || bet.id.startsWith('apache:');
+  if (readOnly && result.verdict === "Can't tell") {
+    return {
+      kind: 'no_action',
+      title: 'Look at all past releases together',
+      detail: 'One release was too small to judge alone. The combined verdict for all past releases gives a clearer answer.',
+      approvalLabel: 'None: this is read-only public history',
+      executes: false,
+      requiresHumanApproval: true,
+    };
+  }
   if (result.verdict === 'Raised bug reports' || result.verdict === 'Within guardrail') {
-    const readOnly = bet.id.startsWith('pjd:') || bet.id.startsWith('apache:');
     const approvalLabel = readOnly ? 'None: this is read-only public history' : 'Approve: post the release review note to the epic';
     return result.verdict === 'Raised bug reports'
       ? {

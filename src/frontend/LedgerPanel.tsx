@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { invoke } from './api';
 import type { LedgerRow, LedgerView } from './types';
-import { methodLabel, day, deltaLabel, originLabel, pct, releaseName, scopeLabel, startLabel } from './format';
+import { methodLabel, day, deltaLabel, originLabel, pct, releaseName, scopeLabel, startLabel, verdictTone } from './format';
 
 interface Props {
   projectKey: string;
@@ -262,10 +262,6 @@ export function LedgerPanel({ projectKey, siteUrl }: Props) {
             <span className="aw-metric-num">{data.history.cantTell}</span>
             <span className="aw-metric-label">can't tell</span>
           </div>
-          <div>
-            <span className="aw-metric-num">{s.open}</span>
-            <span className="aw-metric-label">{s.open === 1 ? 'live bet' : 'live bets'}</span>
-          </div>
         </section>
       ) : (
         <section className="aw-metrics" aria-label="Summary">
@@ -289,6 +285,20 @@ export function LedgerPanel({ projectKey, siteUrl }: Props) {
             <span className="aw-metric-num">{s.learningRatePct === null ? '—' : `${s.learningRatePct}%`}</span>
             <span className="aw-metric-label">learning rate</span>
           </div>
+        </section>
+      )}
+
+      {data.history.average && (
+        <section className="aw-card" aria-label="All past releases together">
+          <div className="aw-row aw-row-between">
+            <h3>All {data.history.average.releases} releases together</h3>
+            <span className={`aw-badge aw-badge-${verdictTone(data.history.average.verdict)}`}>{data.history.average.verdict}</span>
+          </div>
+          <p className="aw-lead">
+            Bug reports in the four weeks after a release averaged <strong>{pct(data.history.average.effect)}</strong> against
+            the forecast (90% range {pct(data.history.average.lo)} to {pct(data.history.average.hi)}).
+          </p>
+          <p className="aw-muted aw-small">One release is often too small to judge alone. Together they give a clear answer.</p>
         </section>
       )}
 

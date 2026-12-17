@@ -33,8 +33,7 @@ function GraphHealth({
         <div>
           <h2>Graph Health</h2>
           <p className="aw-muted">
-            Which Teamwork Graph links exist on this site, which scopes are missing, and what would raise verdict
-            confidence.
+            Which Teamwork Graph links Afterward can use on this site, and what would make verdicts stronger.
           </p>
         </div>
         <div className="aw-actions aw-actions-tight">
@@ -48,7 +47,7 @@ function GraphHealth({
       {!report ? (
         <p className="aw-muted">
           Graph Health has not been checked yet. Select <strong>Refresh Graph Health</strong> to probe the graph with
-          real queries. Missing scopes return empty results, not errors, so this page is the check.
+          real queries.
         </p>
       ) : (
         <>
@@ -59,7 +58,7 @@ function GraphHealth({
             {report.connectors.posthogFlags ? 'connected' : 'not connected'}.
           </p>
           <div className="aw-topaction">
-            <strong>Top action: {report.topAction.title}.</strong> {report.topAction.detail}
+            <strong>Next: {report.topAction.title}.</strong> {report.topAction.detail}
           </div>
           <table className="aw-table aw-health-table">
             <thead>
@@ -68,7 +67,7 @@ function GraphHealth({
                 <th scope="col">Status</th>
                 <th scope="col">Count</th>
                 <th scope="col">Scopes read</th>
-                <th scope="col">What is lost without it</th>
+                <th scope="col">Until it is linked</th>
               </tr>
             </thead>
             <tbody>
@@ -76,8 +75,8 @@ function GraphHealth({
                 <tr key={e.key}>
                   <td>{e.label}</td>
                   <td>
-                    <span className={`aw-badge ${e.present ? 'aw-badge-good' : 'aw-badge-warn'}`}>
-                      {e.present ? 'Live' : 'Missing'}
+                    <span className={`aw-badge ${e.present ? 'aw-badge-good' : 'aw-badge-neutral'}`}>
+                      {e.present ? 'Live' : 'No links yet'}
                     </span>
                   </td>
                   <td>{e.count}</td>
@@ -364,12 +363,100 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
           <div>
             <dt>Bets on this site</dt>
             <dd>
-              {state.counts.site} live · {state.counts.backfilled} backfilled from this site ·{' '}
-              {state.counts.importedPublicDataset} Public Jira Dataset (read-only) · {state.counts.importedApache} Apache
-              public (read-only)
+              {state.counts.site} live · {state.counts.backfilled + state.counts.importedPublicDataset + state.counts.importedApache} past
+              releases (read-only)
             </dd>
           </div>
         </dl>
+      </section>
+
+      <GraphHealth report={state.graphHealth} queries={s.queryKeys} onRefresh={() => void onRefreshHealth()} refreshing={refreshing} />
+
+      <section className="aw-card" aria-label="Imports and jobs">
+        <h2>Release history</h2>
+        <p className="aw-muted">
+          Imports run in the background queue and use real data only: this site's released Jira versions, or real public
+          Jira history from <strong>The Public Jira Dataset</strong> (Montgomery, Lüders &amp; Maalej, MSR 2022;{' '}
+          <a href="https://zenodo.org/records/15719919" target="_blank" rel="noreferrer">
+            Zenodo record 15719919
+          </a>
+          ; CC BY 4.0). It covers Atlassian's own public Jira Server and Confluence Server releases. The data is
+          read-only, and you can delete it at any time. Afterward is independent and not endorsed by any company.
+        </p>
+        <div className="aw-actions">
+          <button type="button" className="aw-btn aw-btn-primary" onClick={() => void onPublicDataset()} disabled={!admin || busy !== null}>
+            {busy === 'public-dataset' ? 'Queueing…' : 'Attach real public history (The Public Jira Dataset)'}
+          </button>
+          <button type="button" className="aw-btn" onClick={() => void onBackfill()} disabled={!admin || busy !== null}>
+            {busy === 'backfill' ? 'Queueing…' : 'Backfill this site’s release history (9 months)'}
+          </button>
+          <button type="button" className="aw-btn" onClick={() => void onApache()} disabled={!admin || busy !== null}>
+            {busy === 'apache' ? 'Queueing…' : `Import legacy Apache history (${(f.apacheProjectKey || 'SPARK').toUpperCase()})`}
+          </button>
+          <button type="button" className="aw-btn" onClick={() => void onSyncFlags()} disabled={!admin || busy !== null || !s.posthogConfigured}>
+            {busy === 'sync' ? 'Queueing…' : 'Sync PostHog flags to the graph'}
+          </button>
+          {state.counts.importedPublicDataset + state.counts.importedApache + state.counts.backfilled > 0 && (
+            <button type="button" className="aw-btn aw-btn-danger" onClick={onDeleteImported} disabled={!admin || busy !== null}>
+              {busy === 'deleteImported' ? 'Deleting…' : 'Delete imported history'}
+            </button>
+          )}
+        </div>
+
+        {state.jobs.length === 0 ? (
+          <p className="aw-muted">No import or measurement jobs have run yet.</p>
+        ) : (
+          <table className="aw-table aw-jobs-table">
+            <thead>
+              <tr>
+                <th scope="col">Job</th>
+                <th scope="col">Status</th>
+                <th scope="col">Progress</th>
+                <th scope="col">Results</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.jobs.map((j) => (
+                <tr key={j.id}>
+                  <td>
+                    <div>{j.label}</div>
+                    <code className="aw-code aw-small">{j.id}</code>
+                    {j.note && <div className="aw-muted aw-small">{j.note}</div>}
+                  </td>
+                  <td>
+                    <span className={`aw-badge ${j.status === 'done' ? 'aw-badge-good' : j.status === 'failed' ? 'aw-badge-bad' : 'aw-badge-info'}`}>
+                      {j.status}
+                    </span>
+                  </td>
+                  <td>
+                    {j.done}/{j.total}
+                    <div className="aw-progressbar" aria-hidden="true">
+                      <span style={{ width: `${j.total > 0 ? Math.min(100, Math.round((j.done / j.total) * 100)) : 0}%` }} />
+                    </div>
+                  </td>
+                  <td>
+                    {j.measured} measured · {j.skipped} skipped
+                    {Object.keys(j.byVerdict).length > 0 && (
+                      <div className="aw-muted aw-small">
+                        {Object.entries(j.byVerdict)
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join(' · ')}
+                      </div>
+                    )}
+                    {j.error && <div className="aw-error-text aw-small">{j.error}</div>}
+                    {j.errors.slice(0, 3).map((e) => (
+                      <div key={e} className="aw-muted aw-small">
+                        {e}
+                      </div>
+                    ))}
+                  </td>
+                  <td className="aw-small">{dateTime(j.updatedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <form
@@ -515,95 +602,6 @@ export function AdminPanel({ siteUrl: _siteUrl }: { siteUrl: string | null }) {
           {notice && <span role="status">{notice}</span>}
         </div>
       </form>
-
-      <GraphHealth report={state.graphHealth} queries={s.queryKeys} onRefresh={() => void onRefreshHealth()} refreshing={refreshing} />
-
-      <section className="aw-card" aria-label="Imports and jobs">
-        <h2>Backfill &amp; data</h2>
-        <p className="aw-muted">
-          Imports run in the background queue and use real data only: this site's released Jira versions, or real public
-          Jira history from <strong>The Public Jira Dataset</strong> (Montgomery, Lüders &amp; Maalej, MSR 2022;{' '}
-          <a href="https://zenodo.org/records/15719919" target="_blank" rel="noreferrer">
-            Zenodo record 15719919
-          </a>
-          ; CC BY 4.0). It covers Atlassian's own public Jira Server and Confluence Server releases. The data is
-          read-only, and you can delete it at any time. Afterward is independent and not endorsed by any company.
-        </p>
-        <div className="aw-actions">
-          <button type="button" className="aw-btn aw-btn-primary" onClick={() => void onPublicDataset()} disabled={!admin || busy !== null}>
-            {busy === 'public-dataset' ? 'Queueing…' : 'Attach real public history (The Public Jira Dataset)'}
-          </button>
-          <button type="button" className="aw-btn" onClick={() => void onBackfill()} disabled={!admin || busy !== null}>
-            {busy === 'backfill' ? 'Queueing…' : 'Backfill this site’s release history (9 months)'}
-          </button>
-          <button type="button" className="aw-btn" onClick={() => void onApache()} disabled={!admin || busy !== null}>
-            {busy === 'apache' ? 'Queueing…' : `Import legacy Apache history (${(f.apacheProjectKey || 'SPARK').toUpperCase()})`}
-          </button>
-          <button type="button" className="aw-btn" onClick={() => void onSyncFlags()} disabled={!admin || busy !== null || !s.posthogConfigured}>
-            {busy === 'sync' ? 'Queueing…' : 'Sync PostHog flags to the graph'}
-          </button>
-          {state.counts.importedPublicDataset + state.counts.importedApache + state.counts.backfilled > 0 && (
-            <button type="button" className="aw-btn aw-btn-danger" onClick={onDeleteImported} disabled={!admin || busy !== null}>
-              {busy === 'deleteImported' ? 'Deleting…' : 'Delete imported history'}
-            </button>
-          )}
-        </div>
-
-        {state.jobs.length === 0 ? (
-          <p className="aw-muted">No import or measurement jobs have run yet.</p>
-        ) : (
-          <table className="aw-table aw-jobs-table">
-            <thead>
-              <tr>
-                <th scope="col">Job</th>
-                <th scope="col">Status</th>
-                <th scope="col">Progress</th>
-                <th scope="col">Results</th>
-                <th scope="col">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.jobs.map((j) => (
-                <tr key={j.id}>
-                  <td>
-                    <div>{j.label}</div>
-                    <code className="aw-code aw-small">{j.id}</code>
-                    {j.note && <div className="aw-muted aw-small">{j.note}</div>}
-                  </td>
-                  <td>
-                    <span className={`aw-badge ${j.status === 'done' ? 'aw-badge-good' : j.status === 'failed' ? 'aw-badge-bad' : 'aw-badge-info'}`}>
-                      {j.status}
-                    </span>
-                  </td>
-                  <td>
-                    {j.done}/{j.total}
-                    <div className="aw-progressbar" aria-hidden="true">
-                      <span style={{ width: `${j.total > 0 ? Math.min(100, Math.round((j.done / j.total) * 100)) : 0}%` }} />
-                    </div>
-                  </td>
-                  <td>
-                    {j.measured} measured · {j.skipped} skipped
-                    {Object.keys(j.byVerdict).length > 0 && (
-                      <div className="aw-muted aw-small">
-                        {Object.entries(j.byVerdict)
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(' · ')}
-                      </div>
-                    )}
-                    {j.error && <div className="aw-error-text aw-small">{j.error}</div>}
-                    {j.errors.slice(0, 3).map((e) => (
-                      <div key={e} className="aw-muted aw-small">
-                        {e}
-                      </div>
-                    ))}
-                  </td>
-                  <td className="aw-small">{dateTime(j.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
 
       <section className="aw-card" aria-label="Audit log">
         <h2>Audit log</h2>

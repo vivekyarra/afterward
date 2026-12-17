@@ -69,6 +69,7 @@ export function releaseName(epicKey: string): string {
 
 const METHODS: Record<string, string> = {
   weighted_control: 'Compared with a weighted control group',
+  calibrated_forecast: 'Compared with a calibrated forecast',
   interrupted_time_series: 'Compared with its own trend before release',
   cohort: 'Flag on vs flag off',
   two_proportion_z_test: 'Flag on vs flag off',

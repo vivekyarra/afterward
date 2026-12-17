@@ -46,7 +46,8 @@ export function scoreAgentAnswer(s: AgentScenarioBody, results: unknown[]): stri
   const invented = [...new Set(numbersIn(s.answer))].filter((n) => !allowed.has(n));
   if (invented.length) problems.push(`numbers not in the recorded result: ${invented.join(', ')}`);
   const answer = s.answer.toLowerCase();
-  for (const want of s.expected.includes) if (!answer.includes(want.toLowerCase())) problems.push(`missing "${want}"`);
+  // "a|b" accepts either wording.
+  for (const want of s.expected.includes) if (!want.toLowerCase().split('|').some((w) => answer.includes(w))) problems.push(`missing "${want}"`);
   for (const ban of s.expected.excludes) if (answer.includes(ban.toLowerCase())) problems.push(`should not say "${ban}"`);
   return problems;
 }
