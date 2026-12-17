@@ -143,7 +143,7 @@ export interface CohortResult {
 }
 
 export interface CounterfactualSummary {
-  method: 'weighted_control' | 'interrupted_time_series';
+  method: 'weighted_control' | 'interrupted_time_series' | 'calibrated_forecast';
   controlsUsed: { id: string; name?: string; weight: number }[];
   baselineMaPE: number | null;
   baselineDays: number;

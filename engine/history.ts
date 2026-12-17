@@ -2,6 +2,7 @@ import { computeGrade } from './grade';
 import { estimateEffect, summarizeCounterfactual } from './model';
 import { addDays } from './stats';
 import { LOW_VOLUME_EVENTS } from './verdict';
+import type { CalibratedForecast } from './calibrated';
 import type {
   ControlSeries,
   Grade,
@@ -23,8 +24,8 @@ import type {
  * Verdicts:
  *   Within guardrail      the whole 90% interval of the change sits below the margin
  *   Raised bug reports    the interval excludes 0 and the point estimate is at or above the margin
- *   Can't tell            anything else, an overlapping release in the window, a known seasonal
- *                         effect, or too little data
+ *   Can't tell            anything else, an overlapping release in the window, an unadjusted
+ *                         seasonal effect, or too little data
  *
  * The margin is an admin setting (default 25%), not a per-release choice.
  */
@@ -44,6 +45,8 @@ export interface HistoryVerdictInput {
   overlappingRelease?: { name: string; day: string } | null;
   /** A known seasonal effect that makes the window unreadable (e.g. the December holidays). */
   seasonalNote?: string | null;
+  /** Calibrated forecast, when the product has a long enough history. Replaces the short-baseline estimate. */
+  forecast?: CalibratedForecast | null;
 }
 
 export interface HistoryVerdictResult {
@@ -84,13 +87,17 @@ export function computeHistoryVerdict(input: HistoryVerdictInput): HistoryVerdic
   const margin = input.margin ?? DEFAULT_HISTORY_MARGIN;
   if (!(margin > 0) || !Number.isFinite(margin)) throw new Error('margin must be a positive relative effect');
 
-  const est = estimateEffect({
+  const short = estimateEffect({
     betGoLiveDay: input.goLiveDay,
     windowDays: input.windowDays,
     baselineDays: input.baselineDays,
     points: input.points,
     controls: input.controls,
   });
+  const f = input.forecast ?? null;
+  const est = f
+    ? { ...short, effect: f.effect, lo: f.lo, hi: f.hi, observedTotal: f.observed, counterfactualTotal: f.expected, baselineDays: f.baselineDays, baselineMaPE: null, controlsUsed: [], method: 'calibrated_forecast' as const }
+    : short;
   const baselineDays = est.baselineDays;
   const effect = Number.isFinite(est.effect) ? est.effect : null;
   const lo = Number.isFinite(est.lo) ? est.lo : null;
@@ -101,7 +108,8 @@ export function computeHistoryVerdict(input: HistoryVerdictInput): HistoryVerdic
   // the guardrail at all. Below that the answer is "Can't tell", not a lucky interval.
   const insufficientVolume = expectedEvents < LOW_VOLUME_EVENTS;
   const overlappingRelease = input.overlappingRelease ?? null;
-  const seasonalNote = input.seasonalNote ?? null;
+  // The calibrated forecast already includes the holiday pattern of earlier years.
+  const seasonalNote = f ? null : (input.seasonalNote ?? null);
 
   let verdict: HistoryVerdict;
   let explanation: string;
@@ -127,6 +135,8 @@ export function computeHistoryVerdict(input: HistoryVerdictInput): HistoryVerdic
     verdict = "Can't tell";
     explanation = `Can't tell: the change was ${fmtPct(effect)} (90% interval ${fmtPct(lo)} to ${fmtPct(hi)}), which does not clear the +${(margin * 100).toFixed(0)}% margin with enough certainty.`;
   }
+
+  if (f?.holidayAdjusted) explanation += ' The forecast includes the usual December slowdown.';
 
   const grade = computeGrade({
     baselineMaPE: est.baselineMaPE,
@@ -156,7 +166,7 @@ export function computeHistoryVerdict(input: HistoryVerdictInput): HistoryVerdic
     expectedEvents,
     lowVolume,
     method: est.method,
-    counterfactual: summarizeCounterfactual(est),
+    counterfactual: summarizeCounterfactual({ method: est.method, controlsUsed: est.controlsUsed, baselineMaPE: est.baselineMaPE, baselineDays: est.baselineDays, windowDays: est.windowDays }),
     grade: grade.grade,
     gradeReason: grade.reason,
     gradeScore: grade.score,

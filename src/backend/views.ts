@@ -1,4 +1,4 @@
-import { pct, type GuardrailResult } from '../../engine';
+import { DEFAULT_HISTORY_MARGIN, pct, pooledEffect, type GuardrailResult } from '../../engine';
 import { findPrecedents, type Precedent } from './bets';
 import { goLivePreview } from './measure';
 import { computeBadge, type BadgeState, type NextStepKind } from './measure-utils';
@@ -466,6 +466,8 @@ export interface LedgerHistoryGroup {
   raisedBugReports: number;
   cantTell: number;
   headline: string;
+  /** Average change across all measured past releases, with a 90% range. */
+  average: { effect: number; lo: number; hi: number; releases: number; verdict: 'Within guardrail' | 'Raised bug reports' | "Can't tell" } | null;
 }
 
 export interface LedgerView {
@@ -482,6 +484,17 @@ export interface LedgerView {
   rows: LedgerRow[];
   importedProjects: { projectKey: string; label: string; source: 'public-dataset' | 'apache'; count: number; measured: number }[];
   attribution: string;
+}
+
+/** One verdict for all measured past releases together. Null when there are too few. */
+export function releaseAverage(
+  items: { method: string; day: string; effect: number | null }[],
+  margin = DEFAULT_HISTORY_MARGIN,
+): LedgerHistoryGroup['average'] {
+  const pooled = pooledEffect(items.flatMap((i) => (i.method === 'calibrated_forecast' && i.effect !== null ? [{ day: i.day, effect: i.effect }] : [])));
+  if (!pooled) return null;
+  const verdict = pooled.hi < margin ? 'Within guardrail' : pooled.lo > 0 && pooled.effect >= margin ? 'Raised bug reports' : "Can't tell";
+  return { ...pooled, verdict };
 }
 
 function monthsAgoDay(today: string, months: number): string {
@@ -580,6 +593,7 @@ export async function buildLedger(
     raisedBugReports: 0,
     cantTell: 0,
     headline: '',
+    average: null,
   };
   const historyRows: LedgerRow[] = [];
   if (scope === 'all') {
@@ -593,7 +607,13 @@ export async function buildLedger(
       else if (v.verdict === "Can't tell") history.cantTell += 1;
       historyRows.push({ bet: betView(b), badge: badgeFor(b, v, today), verdict: verdictView(v, b), nextStep: null, daysOpen: null });
     }
-    historyRows.sort((a, b) => (b.verdict?.goLiveAt ?? '').localeCompare(a.verdict?.goLiveAt ?? ''));
+    // Clear results first, then newest first.
+    const open = (r: LedgerRow) => (r.verdict?.verdict === "Can't tell" ? 1 : 0);
+    historyRows.sort((a, b) => open(a) - open(b) || (b.verdict?.goLiveAt ?? '').localeCompare(a.verdict?.goLiveAt ?? ''));
+    history.average = releaseAverage(
+      historyRows.flatMap((r) => (r.verdict ? [{ method: r.verdict.method, day: r.verdict.goLiveAt.slice(0, 10), effect: r.verdict.effect }] : [])),
+      ctx.settings?.historyMargin,
+    );
   }
   history.headline =
     history.total > 0

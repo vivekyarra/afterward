@@ -19,6 +19,7 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pooledEffect } from '../engine';
 import { measureHistoryRelease, type HistoryRelease } from '../src/backend/backfill';
 import { measureApacheHistory, ApacheJiraClient } from '../src/backend/apache';
 import {
@@ -28,6 +29,7 @@ import {
   bundledPublicDatasetReady,
   loadBundledPublicDataset,
   planPublicDatasetImport,
+  publicDatasetCalibrator,
   publicDatasetProjectLabel,
   publicDatasetProvider,
   type EligibleRelease,
@@ -79,6 +81,7 @@ async function datasetRows(
   const plan = planPublicDatasetImport(file, todayDay, { maxReleases: args.max });
   const projectByKey = new Map(file.projects.map((p) => [p.projectKey, p]));
 
+  const calibrator = publicDatasetCalibrator(file, plan.projects.map((p) => p.projectKey));
   const rows: LedgerRow[] = [];
   let errors = 0;
   for (const release of plan.releases as EligibleRelease[]) {
@@ -110,7 +113,7 @@ async function datasetRows(
         release: publicRelease,
         epicKey: `${PUBLIC_DATASET_PREFIX}${release.projectKey}@${release.versionName}`,
         epicSummary: `${sourceName} ${release.projectKey} ${release.versionName} (public release ${release.releaseDate})`,
-        provider: publicDatasetProvider(project),
+        provider: publicDatasetProvider(project, calibrator),
         actor: 'afterward:public-dataset-import',
         degradeReason:
           'Imported from The Public Jira Dataset (real public Jira history, read-only): go-live is the release date and no graph confounder sweep was available',
@@ -173,6 +176,9 @@ async function datasetRows(
     }
   }
 
+  const accuracy = calibrator.check('2016-01-01', 0.25);
+  const pooled = pooledEffect(rows.filter((r) => r.effect !== null).map((r) => ({ day: r.releaseDate, effect: r.effect! })));
+  const pct1 = (v: number) => `${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
   const countFor = (key: string) => rows.filter((r) => r.project.includes(`(${key})`)).length;
   const breakdown = plan.projects.map((p) => ({
     label: `${p.projectKey} (${p.projectName})`,
@@ -182,6 +188,8 @@ async function datasetRows(
     plan.note,
     ...plan.primaryChecks.map((c) => `Check: ${c}`),
     `Window: ${PUBLIC_DATASET_WINDOW_LABEL}. One stated guardrail: a release should not raise bug reports by more than 25%. Release-date precision, so every grade is lowered with a reason.`,
+    `Accuracy check on ${accuracy.weeks} earlier weeks with no release (2016 to 2021), where the right answer is "no change": the 90% range was right ${(accuracy.coverage * 100).toFixed(1)}% of the time, with ${(accuracy.falseAlarms * 100).toFixed(1)}% false alarms.`,
+    ...(pooled ? [`On average, bug reports in the four weeks after these ${pooled.releases} releases were ${pct1(pooled.effect)} against the forecast (90% range ${pct1(pooled.lo)} to ${pct1(pooled.hi)}).`] : []),
     'Scope is the whole product — every new bug report of JRASERVER or CONFSERVER — not a hand-picked component or subset.',
     `Dataset cutoff: ${file.cutoffDay ?? 'unknown'}; exported ${file.generatedAt ?? 'unknown'}.`,
   ];

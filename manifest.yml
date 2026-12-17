@@ -47,7 +47,7 @@ modules:
       conversationStarters:
         - Did this epic work?
         - Can we measure a 20% change on this epic?
-        - Did Confluence Server 7.14.0 raise bug reports?
+        - Do releases raise bug reports overall?
         - What should we do next for this epic?
       actions:
         - draft-bet
@@ -116,7 +116,7 @@ modules:
           title: Epic key
           type: string
           required: false
-          description: Epic key (ENG-123), or an imported public release such as Jira Server 8.21.0.
+          description: Epic key (ENG-123), an imported public release such as Jira Server 8.21.0, or "all past releases".
         betId:
           title: Bet id
           type: string
@@ -161,7 +161,7 @@ modules:
           title: Epic key
           type: string
           required: false
-          description: Epic key (ENG-123), or an imported public release such as Jira Server 8.21.0.
+          description: Epic key (ENG-123), an imported public release such as Jira Server 8.21.0, or "all past releases".
         betId:
           title: Bet id
           type: string

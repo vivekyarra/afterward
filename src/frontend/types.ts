@@ -202,6 +202,8 @@ export interface LedgerHistoryGroup {
   raisedBugReports: number;
   cantTell: number;
   headline: string;
+  /** Average change across all measured past releases, with a 90% range. */
+  average: { effect: number; lo: number; hi: number; releases: number; verdict: 'Within guardrail' | 'Raised bug reports' | "Can't tell" } | null;
 }
 
 export interface LedgerView {

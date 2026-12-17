@@ -38,15 +38,35 @@ sequenceDiagram
 | `confounders.ts` | Scores other changes by how close they were in time and area |
 | `grade.ts` | Gives a confidence grade from A to D with a written reason |
 | `verdict.ts` | Decides Hit, Partial, Miss, Harm or Can't tell |
+| `calibrated.ts` | Forecasts a product from its own history, with a range set by past accuracy, and combines many releases into one verdict |
 | `history.ts` | Judges past releases against one rule: bug reports should not rise by more than 25% |
 
-Effects come with a 90% interval from a moving-block bootstrap with 2,000 repetitions.
+Effects come with a 90% interval from a moving-block bootstrap with 2,000 repetitions, which includes how well the
+baseline itself is known.
 
 **Past releases** are judged on that single rule because nobody recorded a target for them:
 
 - **Within guardrail:** the whole interval is below +25%.
 - **Raised bug reports:** the interval is above zero and the estimate is +25% or more.
-- **Can't tell:** anything else, including overlapping releases, December holidays and low volume.
+- **Can't tell:** anything else, including overlapping releases and low volume.
+
+### Calibrated ranges
+
+With a long history, the engine checks itself before it judges a release:
+
+1. It forecasts the window from the previous 16 weeks. In December it uses 8 weeks and the holiday pattern of up to
+   three earlier years.
+2. It makes the same forecast for every earlier week with no release, where the right answer is "no change".
+3. The size of those real errors sets the 90% range. Only weeks that ended before the release are used.
+
+On 400 such weeks from 2016 to 2021, the 90% range was right 91.8% of the time, with 1% false alarms. The method was
+chosen on these weeks, before it was applied to the 55 releases. `tests/engine.test.ts` checks the accuracy on every
+commit.
+
+### One verdict for many releases
+
+A single release is often too small to judge. Afterward also averages all measured releases and gives the average its
+own 90% range. Releases in the same month count as one group, so shared events are not counted twice.
 
 ## Metrics
 

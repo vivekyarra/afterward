@@ -1,6 +1,7 @@
 import { pct } from '../../engine';
 import { checkMeasurabilityForEpic, draftBet, findPrecedents, type DraftResult, type Precedent } from './bets';
 import { getNextStepState, type NextStepState } from './next-step';
+import { betOrigin, releaseAverage } from './views';
 import type { Ctx } from './ports';
 import type { BetRecord, VerdictRecord } from './storage/types';
 
@@ -362,6 +363,23 @@ export async function actionGetVerdict(ctx: Ctx, input: { epicKey?: string; betI
   };
   if (!input.betId && !(input.epicKey ?? '').trim()) {
     return { ok: false, summary: 'Ask which epic (for example ENG-123) or bet id to look up. Nothing was changed.', ...empty };
+  }
+  if (!input.betId && /\b(all|every|overall|average)\b/i.test(input.epicKey ?? '')) {
+    const closed = (await ctx.store.listBets()).filter((b) => betOrigin(b) !== 'site' && b.status === 'closed');
+    const records = await Promise.all(closed.map((b) => ctx.store.getVerdict(b.id)));
+    const average = releaseAverage(
+      records.flatMap((r) => (r ? [{ method: r.result.method, day: r.result.windowFrom, effect: r.effect }] : [])),
+      ctx.settings.historyMargin,
+    );
+    const counts = (v: string) => records.filter((r) => r?.verdict === v).length;
+    return {
+      ok: true,
+      summary: average
+        ? `All ${average.releases} past releases together: ${average.verdict}. Bug reports in the 28 days after a release averaged ${pct(average.effect)} against the forecast (90% interval ${pct(average.lo)} to ${pct(average.hi)}). One by one: ${counts('Within guardrail')} within guardrail, ${counts('Raised bug reports')} raised bug reports, ${counts("Can't tell")} can't tell.`
+        : 'There are not enough measured past releases for a combined verdict yet.',
+      ...empty,
+      found: Boolean(average),
+    };
   }
   const bet = await resolveBet(ctx, input);
   if (!bet) {
