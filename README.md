@@ -31,6 +31,12 @@ It happens to the best teams. We ran Afterward over 55 real Jira Server and Conf
 public data. After **Jira Server 8.0.0**, bug reports ran **77% above what was expected** (90% interval +35% to +115%). That answer had
 been sitting in Jira all along. Nobody had an easy way to ask.
 
+### Who it's for
+
+- **Product managers** deciding what to build next, and what to stop
+- **Engineering leads** who want to know if a release helped or hurt
+- **Team leads** who need a clear answer when someone asks "was it worth it?"
+
 ## How it works
 
 | | Step | What happens |
@@ -71,6 +77,15 @@ Reproduce it: `npm ci && npm run verify && npm run backtest`
 | What if something else caused the change? | Other releases, flags and incidents in the same area are scored. A strong overlap blocks the verdict. |
 | What if there isn't enough data? | You find out before you ship. After launch, the verdict is **Can't tell**, with the reason. |
 | Who decides what happens next? | A person. Every next step waits for approval in Jira. |
+
+## What makes it different
+
+| Today | With Afterward |
+|---|---|
+| Delivery reports show how much was shipped | Shows whether it worked |
+| Experiment tools cover work behind a feature flag | Also measures ordinary releases, with no flag needed |
+| Dashboards show that a number moved | Compares it with what would have happened anyway, and checks what else changed |
+| Results live in slides and get forgotten | The verdict stays on the epic, in the Ledger and in Teamwork Graph |
 
 ## Teamwork Graph
 
