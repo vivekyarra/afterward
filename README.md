@@ -8,11 +8,14 @@ Afterward turns a Jira epic into a bet, measures it after release, and writes th
 
 `BET → SHIP → MEASURE → VERDICT → NEXT STEP`
 
+**Our own live bet closed as a Hit: +395.8% against a +80% target, confidence grade A.**
+
 [![CI](https://github.com/vivekyarra/afterward/actions/workflows/ci.yml/badge.svg)](https://github.com/vivekyarra/afterward/actions/workflows/ci.yml)
 ![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-0052CC)
 ![Teamwork Graph](https://img.shields.io/badge/Teamwork_Graph-2_connectors_·_3_queries-6554C0)
 ![Rovo agent](https://img.shields.io/badge/Rovo_agent-30%2F30_live_answers_passed-36B37E)
 ![Tests](https://img.shields.io/badge/tests-99_passing-36B37E)
+![Live bet](https://img.shields.io/badge/live_bet-Hit_%2B395.8%25-36B37E)
 
 **[Install on your Jira site](https://developer.atlassian.com/console/install/75e2c0ea-b396-4980-aab8-edfb67e6e2b5?signature=AYABeK1tus4ohjoAZKXsXKu45nAAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB4YScHWunevFvjD4SqKlfwQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBtV9472RSuYuXFg6gIBEIA7XcPQruhFl7%2BRCGzCYKsqBRxrjxghQM8EROaLpNinyqY8rgNICKvqhycgrUO2CYGOQoSlnV5xuUaczzwAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFBQUej7v3bAgpWhqpVzM53AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMnDSP6G6gwB8oYiFNAgEQgDvybb2cLOvvzYa3o0LHrpFf%2FXclkeKjemEkXGKFnJa5KKr7jVyShbOnbGaniF58%2BX%2BlpUHi2%2B2pvIy47QAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAV1j8%2BwKQ6BWy4lSy5rUDcwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzjSKP%2BgwiyL7xYCkgCARCAO7e2kGecYBTi1V%2FgCxf0I%2B%2Br5X%2BWnYscovUWIJjjr%2FU5NgDlieKNWmcmstq4nJXp0psYBZf8vadaBH0wAgAAAAAMAAAQAAAAAAAAAAAAAAAAADyJhC%2Fvao%2F9V%2BZk7G3gTPL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIZQJHcNdiA7KlzodhDmrhB7sfg9Chy%2FL0MWizxxKFaqtydaEy36%2B07GZMgFh5%2B41Xlbmn2%2F2aMggmOd2Ue7c40efk%3D&product=jira)** · **[Website](https://vivekyarra.github.io/afterward-site/)** · **[See 55 real verdicts](docs/backtest/ledger.md)**
 
@@ -62,11 +65,13 @@ years. Nobody had an easy way to ask.
 
 | What we ran | Result |
 |---|---|
-| **55 real releases** of Jira Server and Confluence Server, measured on our live Jira site | **Together: within guardrail.** Bug reports averaged −1.8% against the forecast (90% range −7.3% to +4.0%). One by one, 15 are clear and 40 are too close to call. [Every verdict](docs/backtest/ledger.md) |
+| **Live bet #1** on [our own website](https://vivekyarra.github.io/afterward-site/), a 50/50 feature flag test from 16 to 21 December 2026 | **Hit.** Visitors clicking through to the install guide: **+395.8%** against a +80% target (90% range +330.8% to +460.9%), grade A. The target was recorded in Jira before the flag was switched on |
+| **55 real releases** of Jira Server and Confluence Server, measured on our live Jira site | **Together: within guardrail.** Bug reports averaged −1.8% against the forecast (90% range −7.3% to +4.0%). [Every verdict](docs/backtest/ledger.md) |
 | **30 real questions** to the live Rovo agent, with every number checked against the record | **30 of 30 passed.** [Every answer](eval/scenarios.json) |
-| **Live bet #1** on [our own website](https://vivekyarra.github.io/afterward-site/), running as a 50/50 feature flag test | The target was recorded in Jira before the flag was switched on. Window: 16 to 21 December 2026 |
 | **400 weeks with no release**, where the right answer is "no change" | The 90% range was right **91.8%** of the time, with **1%** false alarms |
 | **99 automated tests** over the engine, the backend and the agent checks | Passing on every commit |
+
+![The live bet closed as Hit, grade A](docs/screenshots/live-hit.png)
 
 Reproduce it: `npm ci && npm run verify && npm run backtest`
 
